@@ -171,30 +171,55 @@ func (h *ProfileHandler) UploadAvatar(ctx context.Context, up ProfileAvatarUploa
 		return none, apiError(http.StatusRequestEntityTooLarge, "too_large", "Avatar must be under 10 MB")
 	}
 
+	sourceHash := up.SourceSHA256
+	if sourceHash == "" {
+		sum := sha256.Sum256(data)
+		sourceHash = hex.EncodeToString(sum[:])
+	}
+	if err := h.storeAvatar(ctx, store, userID, profileID, data, sourceHash, false); err != nil {
+		return none, err
+	}
+
+	updatedProfile, err := store.GetProfile(ctx, profileID)
+	if err != nil || updatedProfile == nil {
+		return none, apiError(http.StatusInternalServerError, "internal_error", "Failed to retrieve updated profile")
+	}
+	return h.toProfileResponse(ctx, store, *updatedProfile), nil
+}
+
+// errAvatarKept is storeAvatar's answer, with onlyIfNone, when the profile
+// already has an avatar (a preset or an upload) once the lock is held.
+var errAvatarKept = errors.New("profile already has an avatar")
+
+// storeAvatar resizes data, writes the variants and points the profile at
+// them, under the account's avatar lock. sourceHash is data's SHA-256, the
+// name the picture carries across servers. With onlyIfNone nothing is
+// written when the profile has any avatar, and the answer is errAvatarKept,
+// so a picture the person chose is never replaced. Any other failure is an
+// *APIError carrying the v1 status, code and message.
+func (h *ProfileHandler) storeAvatar(ctx context.Context, store userstore.UserStore, userID int, profileID string, data []byte, sourceHash string, onlyIfNone bool) error {
 	result, err := imageutil.GenerateSquareVariants(data, []int{256})
 	if errors.Is(err, imageutil.ErrBusy) {
-		return none, apiError(http.StatusServiceUnavailable, "unavailable", "Image processing is busy; try again shortly")
+		return apiError(http.StatusServiceUnavailable, "unavailable", "Image processing is busy; try again shortly")
 	}
 	if err != nil {
-		return none, apiError(http.StatusBadRequest, "bad_request", "Invalid image file")
+		return apiError(http.StatusBadRequest, "bad_request", "Invalid image file")
 	}
 	revision := result.Revision()
 
 	// The storage identity is recorded before the lock takes a connection: the
 	// first write would otherwise need a second one for the settings row.
 	if err := h.Avatars.RecordIdentity(ctx); err != nil {
-		return none, apiError(http.StatusInternalServerError, "internal_error", "Failed to store avatar")
+		return apiError(http.StatusInternalServerError, "internal_error", "Failed to store avatar")
 	}
 
-	sourceHash := up.SourceSHA256
-	if sourceHash == "" {
-		sum := sha256.Sum256(data)
-		sourceHash = hex.EncodeToString(sum[:])
-	}
 	err = h.Avatars.WithUploadLock(ctx, userID, store, func(ctx context.Context, held *profileavatar.Held) error {
 		locked, err := held.Store().GetProfile(ctx, profileID)
 		if err != nil || locked == nil {
 			return apiError(http.StatusNotFound, "not_found", "Profile not found")
+		}
+		if onlyIfNone && locked.Avatar != "" {
+			return errAvatarKept
 		}
 		displaced := locked.Avatar
 		if err := held.Publish(ctx, profileID, revision, displaced, result.Variants); err != nil {
@@ -207,15 +232,13 @@ func (h *ProfileHandler) UploadAvatar(ctx context.Context, up ProfileAvatarUploa
 		held.Settle(ctx, profileID, displaced)
 		return nil
 	})
+	if errors.Is(err, errAvatarKept) {
+		return errAvatarKept
+	}
 	if err != nil {
-		return none, avatarError(err, apiError(http.StatusInternalServerError, "internal_error", "Failed to store avatar"))
+		return avatarError(err, apiError(http.StatusInternalServerError, "internal_error", "Failed to store avatar"))
 	}
-
-	updatedProfile, err := store.GetProfile(ctx, profileID)
-	if err != nil || updatedProfile == nil {
-		return none, apiError(http.StatusInternalServerError, "internal_error", "Failed to retrieve updated profile")
-	}
-	return h.toProfileResponse(ctx, store, *updatedProfile), nil
+	return nil
 }
 
 // DeleteAvatar clears a profile's uploaded avatar (a preset reference is

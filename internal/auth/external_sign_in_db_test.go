@@ -304,6 +304,50 @@ func TestExternalSignInLinkingFlowDB(t *testing.T) {
 	}
 }
 
+// A sign-in that carries a picture URL hands it to the picture sync with the
+// account it resolved to, on account creation and on later sign-ins; one
+// without a picture, or with a sync that is not wired, resolves as before.
+func TestExternalSignInPictureSyncDB(t *testing.T) {
+	env := newExternalSignInEnv(t)
+	type call struct {
+		userID int
+		url    string
+	}
+	var calls []call
+	env.resolver.SetPictureSync(func(_ context.Context, userID int, pictureURL string) {
+		calls = append(calls, call{userID, pictureURL})
+	})
+	identity := env.identity("pictured")
+	identity.PictureURL = "https://id.example.test/a.png?token=t"
+	created, err := env.resolve(t, identity, true, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	again, err := env.resolve(t, identity, true, 0)
+	if err != nil || again.ID != created.ID {
+		t.Fatalf("second sign-in: user %v, err %v", again, err)
+	}
+	want := call{created.ID, identity.PictureURL}
+	if len(calls) != 2 || calls[0] != want || calls[1] != want {
+		t.Fatalf("picture sync calls = %+v, want two of %+v", calls, want)
+	}
+
+	calls = nil
+	identity.PictureURL = ""
+	if _, err := env.resolve(t, identity, true, 0); err != nil {
+		t.Fatal(err)
+	}
+	if len(calls) != 0 {
+		t.Fatalf("sign-in without a picture synced %+v", calls)
+	}
+
+	env.resolver.SetPictureSync(nil)
+	identity.PictureURL = "https://id.example.test/a.png"
+	if _, err := env.resolve(t, identity, true, 0); err != nil {
+		t.Fatalf("sign-in with no sync wired: %v", err)
+	}
+}
+
 func TestExternalSignInUsernameCollisionDB(t *testing.T) {
 	env := newExternalSignInEnv(t)
 	env.localAccount(t, "frank", models.RoleUser)

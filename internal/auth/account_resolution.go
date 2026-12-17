@@ -48,6 +48,17 @@ type AccountResolver struct {
 	// onScopeChanged runs after commit for accounts a provider's group rules
 	// moved to another access group; nil skips it.
 	onScopeChanged func(context.Context, []int)
+	// onPicture runs after commit with the account and the picture URL the
+	// provider reported (ExternalIdentity.PictureURL); nil skips it.
+	onPicture func(ctx context.Context, userID int, pictureURL string)
+}
+
+// SetPictureSync wires what runs after a sign-in commits that carried a
+// provider picture URL: it may adopt the picture as the account's avatar. The
+// hook must not fail or hold the sign-in, so it returns nothing and does its
+// slow work off the request. Call it before the server takes requests.
+func (r *AccountResolver) SetPictureSync(sync func(ctx context.Context, userID int, pictureURL string)) {
+	r.onPicture = sync
 }
 
 // WithScopeChangedNotifier makes the resolver, and the re-checks that use
@@ -199,6 +210,9 @@ func (r *AccountResolver) Resolve(ctx context.Context, in ResolveInput) (*models
 	}
 	if result.scopeChanged && r.onScopeChanged != nil {
 		r.onScopeChanged(ctx, []int{result.user.ID})
+	}
+	if in.Identity.PictureURL != "" && r.onPicture != nil {
+		r.onPicture(ctx, result.user.ID, in.Identity.PictureURL)
 	}
 	return result.user, result.identityID, nil
 }

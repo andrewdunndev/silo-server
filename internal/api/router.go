@@ -334,6 +334,10 @@ type Dependencies struct {
 	// AuthProviderRecheck re-checks sessions opened through an external
 	// sign-in provider at refresh (nil skips it).
 	AuthProviderRecheck *auth.ProviderRecheck
+	// AccountResolver resolves external sign-ins to accounts; the router
+	// hands it the avatar sync that adopts a provider's picture (nil when
+	// no sign-in provider can be installed).
+	AccountResolver *auth.AccountResolver
 	// PublicURL is the externally-reachable origin (scheme + host) for this
 	// silo instance. Used to build redirect_uri values handed to OAuth
 	// IdPs. Empty disables the /oauth/{install_id}/{init,callback} routes.
@@ -1422,6 +1426,12 @@ func newChiRouter(deps Dependencies) chi.Router {
 			LegacyTTL: 15 * time.Minute,
 		})
 		profileHandler.ArtworkStore = deps.Blobs.Assets
+		if deps.AccountResolver != nil {
+			// A sign-in provider's picture becomes the avatar of an account
+			// whose primary profile has none. The fetcher is its own, so the
+			// sync never waits behind poster downloads for a slot.
+			deps.AccountResolver.SetPictureSync(handlers.NewProviderPictures(profileHandler, imagecache.NewRemoteFetcher()).Sync)
+		}
 		profileHandler.SessionsReader = playbackSessionsLoader
 		profileHandler.ProfileSetWaker = deps.ProfileEditsWaker
 		profileHandler.AdminDefaults = adminDefaults

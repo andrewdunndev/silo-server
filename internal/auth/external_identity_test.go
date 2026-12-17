@@ -50,6 +50,33 @@ func TestExternalIdentityIgnoresClaims(t *testing.T) {
 	}
 }
 
+// The picture URL is the SDK's absolute http(s) URL; anything else is no
+// picture, so the host never tries to fetch a file:, data: or relative URL.
+func TestExternalIdentityPictureURL(t *testing.T) {
+	for _, tc := range []struct{ raw, want string }{
+		{"https://id.example.test/a.png?token=t", "https://id.example.test/a.png?token=t"},
+		{"  http://id.example.test/a.png ", "http://id.example.test/a.png"},
+		{"", ""},
+		{"/avatar.png", ""},
+		{"//id.example.test/a.png", ""},
+		{"file:///etc/passwd", ""},
+		{"data:image/png;base64,AAAA", ""},
+		{"javascript:alert(1)", ""},
+		{"https:///a.png", ""},
+		{"https://id.example.test/%zz", ""},
+	} {
+		identity, err := externalIdentityFromResponse(context.Background(), 3, &pluginv1.AuthenticateResponse{
+			ExternalSubject: "subject", PictureUrl: tc.raw,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if identity.PictureURL != tc.want {
+			t.Errorf("picture_url %q -> %q, want %q", tc.raw, identity.PictureURL, tc.want)
+		}
+	}
+}
+
 func TestExternalIdentityDenials(t *testing.T) {
 	for _, tc := range []struct {
 		denial pluginv1.AuthDenial

@@ -3661,6 +3661,7 @@ func main() {
 			Sessions:      auth.NewSessionRepository(deps.DB),
 			Resolver:      accountResolver,
 		})
+		deps.AccountResolver = accountResolver
 		deps.AuthProviderRecheck = auth.NewProviderRecheck(accountResolver, authProviderRegistry)
 		if err := authProviderRegistry.Rebuild(appCtx); err != nil {
 			log.Fatalf("build sign-in providers: %v", err)

@@ -180,6 +180,29 @@ LDAP provider then answers for the account, so a password must not outlive
 the provider's removal of the person. A network identity keeps the password
 and gates it instead ([Network identity](#network-identity)).
 
+## Provider picture
+
+A sign-in answer's `picture_url` (an absolute `http` or `https` URL; anything
+else is no picture) may become an avatar. After the account resolves, the
+server adopts it only when the account's primary profile has no avatar: never
+over a preset or an upload the person chose, and never on another profile.
+A person who removes the avatar gets the provider's picture again at the next
+sign-in.
+
+- The server fetches the URL itself, in the background, with the guarded
+  image fetcher the poster links use: public addresses only, 4 MiB, the type
+  read from the bytes (JPEG, PNG or WebP). It stores the result through the
+  avatar upload path (resized variants, under the account's avatar lock).
+  The URL is neither stored nor served, so a client never requests the
+  provider's image host, and a token in the URL (Authentik adds one) is used
+  once.
+- Nothing here can fail a sign-in. A refused address, a failed or oversized
+  download, a non-image or an unavailable avatar store is a log line without
+  the URL, and the profile keeps no avatar.
+- Only sign-ins adopt a picture; the `CheckAccount` re-check does not.
+- A server with no avatar store (`avatar_upload_enabled` false) adopts
+  nothing.
+
 ## Role sync
 
 At every sign-in and every provider re-check the managed role is
@@ -1141,7 +1164,8 @@ refreshing. The host therefore asks the provider again.
     included. An empty (or blank) issuer, username, email or display name
     means the provider did not say: the stored value stays, so a provider
     that answers with the subject only never erases what a sign-in stored.
-    The picture URL is not stored.
+    The picture URL is not stored, and a re-check does not adopt it
+    ([Provider picture](#provider-picture)).
   - `NOT_FOUND`, `DISABLED`, `NOT_PERMITTED`: every login session of the
     account is revoked (the account-wide revocation, which also drops
     Audiobookshelf sessions, withdraws device approvals and clears cached
