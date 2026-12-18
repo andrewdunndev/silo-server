@@ -842,6 +842,7 @@ jobs:
             echo "Shuffle: count=2 shard=$TEST_SHARD toolchain=$(go env GOVERSION) runner=$RUNNER_OS/$RUNNER_ARCH"
             # go test prints each seed; -v keeps it in the run log for replay.
           fi
+          go mod download
           make -f .ci-tools/.github/actions/ci-tools/go-checks.mk tests-shard
 
       # Warm compiled apiv2-importing packages into go-test-apiv2 before
