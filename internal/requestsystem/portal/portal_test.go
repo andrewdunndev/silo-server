@@ -202,6 +202,7 @@ func newDesk() (*desk, *portal.Service) {
 		Actions: []*pluginv1.RequestAction{
 			{Id: "approve", Kind: approve}, {Id: "cancel", Kind: cancel}, {Id: "retry", Kind: retry},
 			{Id: "vote", Kind: other, Permission: "vote"}, {Id: "upgrade", Kind: other, Permission: "request.4k"}, {Id: "unguarded", Kind: other},
+			{Id: "confirm", Kind: other, Permission: "vote", RequesterOnly: true}, {Id: "again", Kind: retry, RequesterOnly: true},
 		},
 	}}
 	return d, portal.New(d, d, d, d, d, func() {})
@@ -218,20 +219,21 @@ func app(account int, profile string) portal.Viewer {
 }
 
 // Each person sees and may take the actions that are theirs, and what they
-// are not shown they cannot take either.
+// are not shown they cannot take either. Only an OTHER action can be for the
+// requester alone, so the field takes nobody's retry away.
 func TestActionsByPerson(t *testing.T) {
-	all := []string{"approve", "cancel", "retry", "vote", "upgrade", "unguarded"}
+	all := []string{"approve", "cancel", "retry", "vote", "upgrade", "unguarded", "confirm", "again"}
 	for name, tc := range map[string]struct {
 		who  portal.Viewer
 		sees bool
 		may  []string
 	}{
-		"requester":                     {viewer(requester, "one"), true, []string{"cancel", "retry", "vote"}},
-		"another profile, same account": {viewer(requester, "two"), true, []string{"cancel", "retry", "vote"}},
+		"requester":                     {viewer(requester, "one"), true, []string{"cancel", "retry", "vote", "confirm", "again"}},
+		"another profile, same account": {viewer(requester, "two"), true, []string{"cancel", "retry", "vote", "again"}},
 		"stranger":                      {viewer(stranger, "one"), false, nil},
-		"approver, not an admin":        {viewer(approver, "one"), true, []string{"approve", "cancel", "retry"}},
-		"admin":                         {viewer(admin, "one"), true, []string{"approve", "cancel", "retry", "vote", "upgrade"}},
-		"app of the requester":          {app(requester, "one"), true, []string{"cancel", "retry", "vote"}},
+		"approver, not an admin":        {viewer(approver, "one"), true, []string{"approve", "cancel", "retry", "again"}},
+		"admin":                         {viewer(admin, "one"), true, []string{"approve", "cancel", "retry", "vote", "upgrade", "again"}},
+		"app of the requester":          {app(requester, "one"), true, []string{"cancel", "retry", "vote", "confirm", "again"}},
 		"app of another profile":        {app(requester, "two"), false, nil},
 		"app of an admin":               {app(admin, "one"), false, nil},
 	} {

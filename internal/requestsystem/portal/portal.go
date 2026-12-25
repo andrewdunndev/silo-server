@@ -220,6 +220,11 @@ func (r reach) owns(record *pluginv1.RequestRecord) bool {
 	return r.household || record.GetProfileId() == r.viewer.ProfileID
 }
 
+// made reports whether the viewer's own profile made the request.
+func (r reach) made(record *pluginv1.RequestRecord) bool {
+	return r.owns(record) && record.GetProfileId() == r.viewer.ProfileID
+}
+
 func (h held) level(mediaType, key string) pluginv1.RequestPermissionLevel {
 	for _, grant := range h[mediaType] {
 		if grant.GetKey() == key {
@@ -374,7 +379,6 @@ type Record struct {
 // show returns the record without the plugin's private data and with only the
 // actions the viewer may take, or nil when they may not see it.
 func (s *Service) show(own reach, grants held, record *pluginv1.RequestRecord) *Record {
-	viewer := own.viewer
 	if !own.owns(record) && (!mayApprove(grants, record.GetTitle().GetMediaType()) || own.aboveLimit[record.GetId()]) {
 		return nil
 	}
@@ -387,7 +391,7 @@ func (s *Service) show(own reach, grants held, record *pluginv1.RequestRecord) *
 	})
 	source := own.sources[record.GetId()]
 	return &Record{
-		RequestRecord: out, Mine: own.owns(record) && record.GetProfileId() == viewer.ProfileID, PosterPath: source.PosterPath, ImageURL: source.ImageURL,
+		RequestRecord: out, Mine: own.made(record), PosterPath: source.PosterPath, ImageURL: source.ImageURL,
 	}
 }
 
@@ -401,7 +405,7 @@ func mayAct(own reach, grants held, record *pluginv1.RequestRecord, action *plug
 	case kindCancel:
 		return own.owns(record) || approver
 	case kindRetry, kindOther:
-		if action.GetKind() == kindOther && action.GetPermission() == "" {
+		if action.GetKind() == kindOther && (action.GetPermission() == "" || action.GetRequesterOnly() && !own.made(record)) {
 			return false
 		}
 		return (own.owns(record) || approver) && (action.GetPermission() == "" || grants.has(mediaType, action.GetPermission()))
