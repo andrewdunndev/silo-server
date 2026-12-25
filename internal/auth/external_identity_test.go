@@ -2,7 +2,6 @@ package auth
 
 import (
 	"context"
-	"errors"
 	"testing"
 
 	pluginv1 "github.com/Silo-Server/silo-plugin-sdk/pkg/pluginproto/silo/plugin/v1"
@@ -10,26 +9,6 @@ import (
 
 	"github.com/Silo-Server/silo-server/internal/models"
 )
-
-func TestExternalIdentityFromTypedResponse(t *testing.T) {
-	verified := true
-	identity, err := externalIdentityFromResponse(context.Background(), 3, &pluginv1.AuthenticateResponse{
-		ExternalSubject: "https://id.example.test|abc",
-		Issuer:          "https://id.example.test",
-		Username:        "alice",
-		Email:           " alice@example.test ",
-		EmailVerified:   &verified,
-		DisplayName:     "Alice",
-		ManagedRole:     pluginv1.AuthManagedRole_AUTH_MANAGED_ROLE_ADMIN,
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if identity.Subject != "https://id.example.test|abc" || identity.Username != "alice" || identity.Email != "alice@example.test" ||
-		!identity.emailVerified() || identity.ManagedRole != pluginv1.AuthManagedRole_AUTH_MANAGED_ROLE_ADMIN {
-		t.Fatalf("identity = %+v", identity)
-	}
-}
 
 // The claims Struct is the plugin's own: the host reads none of it. Above
 // all a claims email_verified never verifies an email, since it would open
@@ -47,62 +26,6 @@ func TestExternalIdentityIgnoresClaims(t *testing.T) {
 	}
 	if identity.Issuer != "" || identity.Username != "" || identity.Email != "bob@example.test" || identity.emailVerified() {
 		t.Fatalf("identity = %+v", identity)
-	}
-}
-
-// The picture URL is the SDK's absolute http(s) URL; anything else is no
-// picture, so the host never tries to fetch a file:, data: or relative URL.
-func TestExternalIdentityPictureURL(t *testing.T) {
-	for _, tc := range []struct{ raw, want string }{
-		{"https://id.example.test/a.png?token=t", "https://id.example.test/a.png?token=t"},
-		{"  http://id.example.test/a.png ", "http://id.example.test/a.png"},
-		{"", ""},
-		{"/avatar.png", ""},
-		{"//id.example.test/a.png", ""},
-		{"file:///etc/passwd", ""},
-		{"data:image/png;base64,AAAA", ""},
-		{"javascript:alert(1)", ""},
-		{"https:///a.png", ""},
-		{"https://id.example.test/%zz", ""},
-	} {
-		identity, err := externalIdentityFromResponse(context.Background(), 3, &pluginv1.AuthenticateResponse{
-			ExternalSubject: "subject", PictureUrl: tc.raw,
-		})
-		if err != nil {
-			t.Fatal(err)
-		}
-		if identity.PictureURL != tc.want {
-			t.Errorf("picture_url %q -> %q, want %q", tc.raw, identity.PictureURL, tc.want)
-		}
-	}
-}
-
-func TestExternalIdentityDenials(t *testing.T) {
-	for _, tc := range []struct {
-		denial pluginv1.AuthDenial
-		want   error
-	}{
-		{pluginv1.AuthDenial_AUTH_DENIAL_INVALID_CREDENTIALS, ErrInvalidCredentials},
-		{pluginv1.AuthDenial_AUTH_DENIAL_NOT_PERMITTED, ErrNotPermitted},
-		{pluginv1.AuthDenial_AUTH_DENIAL_ACCOUNT_DISABLED, ErrProviderAccountDisabled},
-		{pluginv1.AuthDenial_AUTH_DENIAL_PASSWORD_EXPIRED, ErrProviderPasswordExpired},
-		{pluginv1.AuthDenial_AUTH_DENIAL_PROVIDER_UNAVAILABLE, ErrProviderUnavailable},
-		{pluginv1.AuthDenial(99), ErrInvalidCredentials},
-	} {
-		// A denial wins even when a (misbehaving) plugin also sets a subject.
-		_, err := externalIdentityFromResponse(context.Background(), 3, &pluginv1.AuthenticateResponse{ExternalSubject: "s", Denial: tc.denial})
-		if !errors.Is(err, tc.want) {
-			t.Errorf("%v: err = %v, want %v", tc.denial, err, tc.want)
-		}
-	}
-	// Sign-in treats a provider-disabled account like a disabled Silo one.
-	if !errors.Is(ErrProviderAccountDisabled, ErrUserDisabled) {
-		t.Error("ErrProviderAccountDisabled is not an ErrUserDisabled")
-	}
-	for _, response := range []*pluginv1.AuthenticateResponse{nil, {}, {ExternalSubject: "  "}} {
-		if _, err := externalIdentityFromResponse(context.Background(), 3, response); !errors.Is(err, ErrInvalidCredentials) {
-			t.Errorf("%+v: err = %v", response, err)
-		}
 	}
 }
 

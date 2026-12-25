@@ -94,6 +94,14 @@ provider identity directly.
 left as it is, and an unknown one answers `404`. The item returns to the listing and its
 files are queued for matching again.
 
+`PATCH /api/v2/libraries/unmatched-items/ignore` (`patchUnmatchedItemsIgnore`)
+atomically applies `ignore` and/or `unignore` lists (up to 100 combined unique IDs) in
+one transaction and answers `200` with `{ "ignored", "unignored", "unchanged" }`. Missing
+items in either list fail atomically with `404`; matched items or books in `ignore` fail
+atomically with `409 conflict` before any write. Matcher queues are updated only for
+items whose state actually changed. `getLibraryCapabilities` reports
+`batch_ignore_unmatched` when supported.
+
 The mark lives on the item, and an unmatched item's `local-` ID comes from its file
 path, so a renamed or moved file comes back as a new unmatched item.
 
@@ -111,6 +119,20 @@ library (see [admin-catalog-api.md](admin-catalog-api.md#episode-order)); the
 rules are in [architecture/episode-ordering.md](architecture/episode-ordering.md).
 `getLibraryCapabilities` reports `episode_ordering` when the server supports
 the setting and the series operations.
+
+## Dialogue processing
+
+The library resource carries `dialogue_processing_enabled`, the library's Watch
+Companion opt-in: when it is on, the library's subtitle dialogue may be sent to the
+server's AI provider to write recaps. It appears on every library read; a server that
+predates it omits it, which a client reads as `false`. It is optional
+on `createLibrary` (omitted means `false`), and is an optional, non-nullable member
+of the `updateLibrary` body (omitted leaves it unchanged). Existing libraries have it
+off. Turning it off needs no AI provider. It takes effect only while the server's
+`SILO_DIALOGUE_ENABLED` variable is on and an AI provider is set.
+
+A restore keeps the setting off on a library where it is off here, and a restore
+with no live server turns it off on every restored library.
 
 ## Real-time monitoring
 

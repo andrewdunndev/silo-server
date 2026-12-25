@@ -266,14 +266,6 @@ func UserHistoryCTESQL(argIdx int) string {
 )`, argIdx, argIdx+1, argIdx, argIdx+1, argIdx, argIdx+1, EbookFinishedProgressThresholdSQL, argIdx, argIdx+1)
 }
 
-func (qb *QueryBuilder) BuildSortClause(sortConfig QuerySort) (string, []any, error) {
-	plan, err := qb.BuildSortPlan(sortConfig)
-	if err != nil {
-		return "", nil, err
-	}
-	return plan.OrderBy, plan.Args, nil
-}
-
 func (qb *QueryBuilder) BuildSortPlan(sortConfig QuerySort) (result QuerySortPlan, err error) {
 	qb.cursorTerms = nil
 	defer func() {
@@ -739,20 +731,23 @@ const (
 	dolbyVisionTracksFunc        = "public.jsonb_tracks_have_dolby_vision"
 )
 
+// maxIndexedLanguageBytes is the longest code the sidecar index function keeps.
+const maxIndexedLanguageBytes = 512
+
 // subtitleLanguagePredicate binds the language and checks both embedded and
 // sidecar subtitles on the same file. The first arm is the
 // expression of idx_media_files_subtitle_lang_gin and the second that of
 // idx_media_files_subtitle_lang_all_gin. The embedded arm comes first so a
 // check on a common language stops before it builds the combined array.
 //
-// The index function skips codes over 512 bytes to keep GIN keys small.
+// The index function skips codes over maxIndexedLanguageBytes to keep GIN keys small.
 // Compare longer values directly, just as we do when reading an old backup.
 func (qb *QueryBuilder) subtitleLanguagePredicate(alias, value string) string {
 	code := strings.ToLower(value)
 	argIdx := qb.argIdx
 	qb.args = append(qb.args, code)
 	qb.argIdx++
-	if qb.inlineRulePredicates || len(code) > 512 {
+	if qb.inlineRulePredicates || len(code) > maxIndexedLanguageBytes {
 		return fmt.Sprintf(`(
 				%[1]s.subtitle_language_codes @> ARRAY[$%[2]d]::text[]
 				OR EXISTS (
@@ -1086,6 +1081,9 @@ func (qb *QueryBuilder) buildInProgressClause(rule QueryRule) (string, error) {
 	}
 	if qb.mediaScope == "ebook" {
 		return qb.buildEbookInProgressClause(value), nil
+	}
+	if MediaScopeMatchesItemType(qb.mediaScope, "series") {
+		return qb.seriesInProgressClause(value), nil
 	}
 	qb.args = append(qb.args, qb.userID, qb.profileID)
 	clause := fmt.Sprintf(`EXISTS (
@@ -1733,9 +1731,23 @@ func (qb *QueryBuilder) consumeIntArgs(values []int) ([]string, []any) {
 	return placeholders, args
 }
 
+// progressSortPlan orders titles by how far the profile is into them: the
+// resume point over the runtime, or for a series the watched share of its
+// episodes (seriesProgressJoin). A title that is untouched or finished has no
+// progress and sorts last.
 func (qb *QueryBuilder) progressSortPlan() (string, []string, []any) {
 	if qb.mediaScope == "ebook" {
 		return qb.ebookProgressSortPlan()
+	}
+	// As in dateViewedSortPlan, only a scope that can hold a series pays for
+	// the lookup in episodes. Such a scope also leaves out rows without a
+	// resume point, which have no ratio: they are the finished episodes, most
+	// of a long history.
+	holdsSeries := MediaScopeMatchesItemType(qb.mediaScope, "series")
+	resumableOnly := ""
+	if holdsSeries {
+		resumableOnly = `
+			  AND uwp.position_seconds > 0`
 	}
 	joinSQL := fmt.Sprintf(
 		`LEFT JOIN (
@@ -1753,15 +1765,21 @@ func (qb *QueryBuilder) progressSortPlan() (string, []string, []any) {
 			   AND hhi.profile_id = $%d
 			   AND hhi.media_item_id = uwp.media_item_id
 			WHERE uwp.user_id = $%d
-			  AND uwp.profile_id = $%d
+			  AND uwp.profile_id = $%d%s
 		) sort_progress ON sort_progress.content_id = %s.content_id`,
 		qb.argIdx,
 		qb.argIdx+1,
 		qb.argIdx,
 		qb.argIdx+1,
+		resumableOnly,
 		qb.alias,
 	)
-	return "sort_progress.progress_ratio", []string{joinSQL}, []any{qb.userID, qb.profileID}
+	expr, joins := "sort_progress.progress_ratio", []string{joinSQL}
+	if holdsSeries {
+		joins = append(joins, qb.seriesProgressJoin())
+		expr = "COALESCE(sort_series_progress.progress_ratio, sort_progress.progress_ratio)"
+	}
+	return expr, joins, []any{qb.userID, qb.profileID}
 }
 
 func (qb *QueryBuilder) ebookProgressSortPlan() (string, []string, []any) {
@@ -1925,6 +1943,9 @@ func (qb *QueryBuilder) ebookDateViewedSortPlan() (string, []string, []any) {
 	return "sort_ebook_viewed.viewed_at", []string{joinSQL}, []any{qb.userID, qb.profileID}
 }
 
+// playsSortPlan counts each title's finished plays: its visible history rows,
+// or one for a finished progress row without any. A series counts its
+// episodes' plays, which is where they are recorded.
 func (qb *QueryBuilder) playsSortPlan() (string, []string, []any) {
 	if qb.mediaScope == "ebook" {
 		return qb.ebookPlaysSortPlan()
@@ -1976,7 +1997,18 @@ func (qb *QueryBuilder) playsSortPlan() (string, []string, []any) {
 		COALESCE(sort_history_plays.play_count, 0),
 		COALESCE(sort_progress_plays.completed_play_count, 0)
 	), 0)`
-	return expr, []string{historyJoin, progressJoin}, []any{qb.userID, qb.profileID}
+	joins := []string{historyJoin, progressJoin}
+	// As in dateViewedSortPlan, only a scope that can hold a series pays for
+	// the lookup in episodes.
+	if MediaScopeMatchesItemType(qb.mediaScope, "series") {
+		joins = append(joins, qb.seriesPlaysJoin())
+		expr = `NULLIF(GREATEST(
+		COALESCE(sort_history_plays.play_count, 0),
+		COALESCE(sort_progress_plays.completed_play_count, 0),
+		COALESCE(sort_series_plays.play_count, 0)
+	), 0)`
+	}
+	return expr, joins, []any{qb.userID, qb.profileID}
 }
 
 func (qb *QueryBuilder) ebookPlaysSortPlan() (string, []string, []any) {

@@ -42,7 +42,10 @@ plugins and clients. Silo reads media. Leave deletion, moves and renames to othe
 
 ## Building and verifying
 
-Run focused tests while iterating, e.g. `go test ./internal/<pkg>/...`. Use
+Run focused tests while iterating, e.g. `go test -trimpath -count=1 ./internal/<pkg>/...`.
+Pass `-trimpath` to direct `go build`, `go test` and `go vet` calls so worktrees share compiled
+packages, and `-count=1` to tests so a pass can't come from another worktree. `make` targets
+do both. Use
 `make lint-changed` for Go. Allow lint runs to queue. Never use `--allow-parallel-runners`. Format
 touched Go files with gofmt or goimports and web files per `web/.prettierrc`. See the Makefile
 for build and dev commands.
@@ -63,9 +66,9 @@ shared behavior.
 
 ## Cross-client parity
 
-For behavior users notice, check Apple, Android, Roku and Web. Track gaps
-[when the PR opens](CONTRIBUTING.md#cross-client-parity). If the manual becomes inaccurate,
-[open or update its issue](CONTRIBUTING.md#update-the-user-manual).
+For behavior users notice, check Apple, Android, Roku and Web. Record gaps
+[in the PR](CONTRIBUTING.md#cross-client-parity). If the manual becomes inaccurate,
+[describe the correction in the PR](CONTRIBUTING.md#update-the-user-manual).
 
 ## Translations
 
@@ -90,7 +93,9 @@ to issue and PR titles and bodies, including updates.
 
 ## Pull requests
 
-For a feature, check [issue requirements](CONTRIBUTING.md#before-you-start) before
+For bug fixes, proceed without asking to open an issue. Link an existing
+report when relevant. Apply submission rules to the pull request author.
+For a feature, check [eligibility and issue requirements](CONTRIBUTING.md#contributor-eligibility) before
 implementation. Check for competing work in issue comments and linked PRs.
 Open a PR only at the developer’s request or through an authorized workflow. Follow
 [submission](CONTRIBUTING.md#open-the-pull-request) and the
