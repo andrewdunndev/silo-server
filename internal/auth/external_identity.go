@@ -72,7 +72,7 @@ type ExternalIdentity struct {
 	DisplayName string
 	// PictureURL is the provider's absolute http(s) account picture URL, ""
 	// when it sent none or one the host cannot fetch. It is never stored: a
-	// sign-in may fetch it once (AccountResolver.WithPictureSync).
+	// sign-in may fetch it once (AccountResolver.SetPictureSync).
 	PictureURL string
 	// EmailVerified is nil when the provider did not say.
 	EmailVerified *bool

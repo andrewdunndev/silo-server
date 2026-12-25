@@ -255,6 +255,36 @@ func TestExternalSignInEmailAutoMatchDB(t *testing.T) {
 	}
 }
 
+// The picture a provider answers with reaches the picture sync with the
+// account the sign-in resolved to, and a refused sign-in hands over nothing.
+func TestExternalSignInPictureSyncDB(t *testing.T) {
+	env := newExternalSignInEnv(t)
+	type call struct {
+		userID int
+		url    string
+	}
+	var calls []call
+	env.resolver.SetPictureSync(func(_ context.Context, userID int, pictureURL string) {
+		calls = append(calls, call{userID, pictureURL})
+	})
+	provider := &PluginProvider{resolver: env.resolver, config: PluginProviderConfig{InstallationID: env.installationID}}
+	response := &pluginv1.AuthenticateResponse{
+		ExternalSubject: env.name("pictured"), Username: env.name("pictured"),
+		PictureUrl: "https://id.example.test/a.png?token=t",
+	}
+	if _, _, err := provider.CompleteOAuth(t.Context(), response, 0, 0); err == nil || len(calls) != 0 {
+		t.Fatalf("refused sign-in: err = %v, picture sync calls = %+v; want an error and none", err, calls)
+	}
+	provider.config.AutoProvision = true
+	user, _, err := provider.CompleteOAuth(t.Context(), response, 0, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := (call{user.ID, response.GetPictureUrl()}); len(calls) != 1 || calls[0] != want {
+		t.Fatalf("picture sync calls = %+v, want one of %+v", calls, want)
+	}
+}
+
 func TestExternalSignInNeverDemotesProtectedAdminsDB(t *testing.T) {
 	env := newExternalSignInEnv(t)
 	for _, tc := range []struct {

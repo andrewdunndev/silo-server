@@ -30,6 +30,7 @@ import (
 	"github.com/Silo-Server/silo-server/internal/blobstore/blobstoretest"
 	"github.com/Silo-Server/silo-server/internal/clientip"
 	"github.com/Silo-Server/silo-server/internal/database/pglock"
+	"github.com/Silo-Server/silo-server/internal/imagecache"
 	"github.com/Silo-Server/silo-server/internal/models"
 	"github.com/Silo-Server/silo-server/internal/notifications"
 	"github.com/Silo-Server/silo-server/internal/profileavatar"
@@ -755,4 +756,35 @@ func TestAvatarRemovalAtOnceDB(t *testing.T) {
 			t.Errorf("avatar files changed: %v, were %v", got, before)
 		}
 	})
+}
+
+// A sign-in provider's picture fills the primary profile while it has no
+// avatar. One the person chose while the picture was downloading stays.
+func TestProviderPictureFillsOnlyAnEmptyPrimaryProfileDB(t *testing.T) {
+	w := newAvdbEnv(t).world("postgres", 4, 0)
+	ctx := avdbCtx(t, 30*time.Second)
+	uid := w.account("picture", "main", "kid")
+	adopt := func(whileDownloading func()) {
+		(&ProviderPictures{avatars: w.h, fetcher: pictureFetcherFunc(func(context.Context) (imagecache.RemoteImage, error) {
+			whileDownloading()
+			return imagecache.RemoteImage{Data: avdbPNG(10), ContentType: "image/png"}, nil
+		})}).adopt(ctx, uid, providerPictureURL)
+	}
+
+	adopt(func() {
+		if err := w.setPreset(ctx, "P1", uid, "main"); err != nil {
+			t.Fatal(err)
+		}
+	})
+	if got := w.profile(uid, "main").Avatar; got != "preset:avatar-1" {
+		t.Fatalf("avatar chosen during the download = %q, want the preset kept", got)
+	}
+
+	uid = w.account("picture-fresh", "main", "kid")
+	adopt(func() {})
+	ref := w.profile(uid, "main").Avatar
+	w.store.wantFiles(t, "the adopted picture", avdbFiles(uid, "main", avdbRevision(t, ref)), true)
+	if got := w.profile(uid, "kid").Avatar; got != "" {
+		t.Errorf("second profile's avatar = %q, want none", got)
+	}
 }

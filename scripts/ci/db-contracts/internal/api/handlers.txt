@@ -1,2 +1,4 @@
 # A library's Watch Companion opt-in is off for a new library, create and update save it, an update that leaves it out keeps it, and the library list shows what was saved.
 ./internal/api/handlers TestLibraryDialogueProcessingPersistsDB
+# A sign-in provider's picture fills only an empty primary profile, never over an avatar chosen while it downloads.
+./internal/api/handlers TestProviderPictureFillsOnlyAnEmptyPrimaryProfileDB

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/url"
 	"runtime/debug"
 	"time"
 
@@ -78,9 +79,12 @@ func (p *ProviderPictures) adopt(ctx context.Context, userID int, pictureURL str
 	}
 	image, err := p.fetcher.Fetch(ctx, fmt.Sprintf("provider-picture:%d", userID), pictureURL)
 	if err != nil {
-		// The error can carry the URL, and a provider's picture URL can carry
-		// a token.
-		slog.InfoContext(ctx, "provider picture not fetched", "component", "auth", "user_id", userID, "error", logredact.SanitizeText(err.Error()))
+		// A transport error quotes the URL it requested, and a provider's
+		// picture URL can carry a token: log the cause alone.
+		if urlErr, ok := errors.AsType[*url.Error](err); ok {
+			err = urlErr.Err
+		}
+		slog.InfoContext(ctx, "provider picture not fetched", "component", "auth", "user_id", userID, "error", logredact.ErrorText(err))
 		return
 	}
 	if posterExtension(image.ContentType) == "" {

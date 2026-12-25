@@ -1,0 +1,2 @@
+# The picture a sign-in provider returns reaches the avatar sync for the account that signed in, never for a refused sign-in.
+./internal/auth TestExternalSignInPictureSyncDB
