@@ -1,0 +1,7 @@
+# A request plugin hears of removed people and titles once it can take them.
+./internal/requestsystem/events TestAccountDeletedDuringDeliveryDB
+./internal/requestsystem/events TestDeliverUntilAcknowledgedDB
+./internal/requestsystem/events TestOneServerDeliversDB
+./internal/requestsystem/events TestPersonRemovedDB
+./internal/requestsystem/events TestPluginDownForDaysDB
+./internal/requestsystem/events TestRemovalsWaitForAnInactivePluginDB

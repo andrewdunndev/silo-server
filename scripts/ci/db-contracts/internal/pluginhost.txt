@@ -1,0 +1,2 @@
+# A request plugin on one server acts on requests another server stored.
+./internal/pluginhost TestRequestSystemAcrossServersDB

@@ -1,0 +1,14 @@
+# Requests complete when a title arrives and end only when it is really gone.
+./internal/requestsystem/library TestBookIsFoundByAnyFormOfItsISBNDB
+./internal/requestsystem/library TestCompleteDB
+./internal/requestsystem/library TestFactsForAPersonDB
+./internal/requestsystem/library TestFactsQueriesDB
+./internal/requestsystem/library TestFactsReportWhatIsThereDB
+./internal/requestsystem/library TestFactsSettleDB
+./internal/requestsystem/library TestFindForNamesAnItemWithAFileDB
+./internal/requestsystem/library TestForgottenTitleInADisabledLibraryIsNotGoneDB
+./internal/requestsystem/library TestOtherTypesDB
+./internal/requestsystem/library TestSweepFollowsLiveRequestsDB
+./internal/requestsystem/library TestSweepTellsLossesAfterGraceDB
+./internal/requestsystem/library TestSweepsTellOnceDB
+./internal/requestsystem/library TestUnreachableRootIsNotADeletionDB

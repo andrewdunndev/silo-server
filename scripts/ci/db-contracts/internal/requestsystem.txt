@@ -1,0 +1,31 @@
+# Requests stored for a request_system.v1 plugin: approval, limits, unique keys,
+# repeated actions, due claims, deletions, and isolation between plugins.
+./internal/requestsystem TestActionsOfAProfileAreBoundedDB
+./internal/requestsystem TestApprovalCannotBeBypassedDB
+./internal/requestsystem TestApprovalCoversWhatWasSeenDB
+./internal/requestsystem TestAskingAgainKeepsTheRatingDB
+./internal/requestsystem TestCommitAndDeletionTakeTurnsDB
+./internal/requestsystem TestCommitTakesThePersonFromTheTokenAloneDB
+./internal/requestsystem TestConcurrentKeyRunsOnceDB
+./internal/requestsystem TestConcurrentWritersDoNotDeadlockDB
+./internal/requestsystem TestCreateBelongsToTheViewerDB
+./internal/requestsystem TestDeclineStandsDB
+./internal/requestsystem TestDeletedPeopleTakeTheirRecordsDB
+./internal/requestsystem TestDeliveredAndEndedStayOverDB
+./internal/requestsystem TestDueClaimsDB
+./internal/requestsystem TestFindRecordsPagesDB
+./internal/requestsystem TestFinishActionKeepsTheFirstResultDB
+./internal/requestsystem TestLimitRaceDB
+./internal/requestsystem TestLimitSlotsDB
+./internal/requestsystem TestListsAndTitlesDB
+./internal/requestsystem TestPermissionLostWhileWaitingDB
+./internal/requestsystem TestRecordsBelongToThePluginDB
+./internal/requestsystem TestRecordsRememberTheAppDB
+./internal/requestsystem TestRepeatedKeyAfterACrashDB
+./internal/requestsystem TestRepeatedRequestForAFoundTitleDB
+./internal/requestsystem TestRetryCreatesOnlyForItsRequesterDB
+./internal/requestsystem TestStaleRevisionDB
+./internal/requestsystem TestTitleArrivesBeforeApprovalDB
+./internal/requestsystem TestTitleRaceDB
+./internal/requestsystem TestUniqueKeysFollowOpenRecordsDB
+./internal/requestsystem TestWithdrawingKeepsTheSlotDB

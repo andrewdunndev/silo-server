@@ -1,0 +1,13 @@
+# Who may request, approve and skip approval, and how many requests they get.
+./internal/requestsystem/permissions TestApproversAndAdministratorsDB
+./internal/requestsystem/permissions TestApproversDB
+./internal/requestsystem/permissions TestDeclarationsGrantNothingDB
+./internal/requestsystem/permissions TestEffectiveMatchesCommitDB
+./internal/requestsystem/permissions TestLimitAcrossServersDB
+./internal/requestsystem/permissions TestProfileOnlyNarrowsDB
+./internal/requestsystem/permissions TestReplaceSettingsDB
+./internal/requestsystem/permissions TestRequestFollowsExistingSettingsDB
+./internal/requestsystem/permissions TestRequestRuleComparedDB
+./internal/requestsystem/permissions TestRequestRulesPerTypeDB
+./internal/requestsystem/permissions TestScopesOverrideDB
+./internal/requestsystem/permissions TestSettingChangedWhileWaitingDB

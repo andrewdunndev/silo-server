@@ -1,0 +1,7 @@
+# Which plugin runs requests, its settings on every server, and which accounts it sees.
+./internal/requestsystem/portal TestAccountsDB
+./internal/requestsystem/portal TestChangedPluginSettingsAreNoticedDB
+./internal/requestsystem/portal TestChoosingARequestSystemDB
+./internal/requestsystem/portal TestInstalledRequestSystemStartsDB
+./internal/requestsystem/portal TestLaterDescriptionStandsDB
+./internal/requestsystem/portal TestSettingsOfAnotherServerReachThePluginDB

@@ -1,0 +1,5 @@
+# Request notifications reach the right people once.
+./internal/requestsystem/notices TestAvailableNeedsAccessDB
+./internal/requestsystem/notices TestAvailableOfAnUntrackedTypeDB
+./internal/requestsystem/notices TestNoticeAudienceDB
+./internal/requestsystem/notices TestNoticeOncePerKeyDB
