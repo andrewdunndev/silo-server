@@ -32,23 +32,16 @@ func Complete(ctx context.Context, tx pgx.Tx, title *pluginv1.RequestTitle, seas
 	if held.mediaType != mediaSeries || !facts.GetPresent() {
 		return facts.GetPresent(), nil
 	}
-	// Dates compare in the database's day, as every other count of aired
-	// episodes does. A series whose episode list is known to have gaps cannot
-	// be called whole.
-	var today string
-	var gaps bool
-	if err := tx.QueryRow(ctx, `
-		SELECT current_date::text,
-			EXISTS (SELECT 1 FROM media_items WHERE content_id = ANY($1) AND episode_metadata_incomplete)
-			OR EXISTS (
-				SELECT 1 FROM seasons s
-				WHERE s.series_id = ANY($1) AND s.season_number > 0 AND s.air_date <= current_date
-				  AND NOT EXISTS (SELECT 1 FROM episodes e WHERE e.series_id = s.series_id AND e.season_number = s.season_number))`,
-		held.items).Scan(&today, &gaps); err != nil {
-		return false, fmt.Errorf("reading a requested series: %w", err)
+	if len(seasons) == 0 {
+		if doubtful, err := unvouched(ctx, tx, held.items); err != nil || len(doubtful) > 0 {
+			return false, err
+		}
 	}
-	if len(seasons) == 0 && gaps {
-		return false, nil
+	// Dates compare in the database's day, as every other count of aired
+	// episodes does.
+	var today string
+	if err := tx.QueryRow(ctx, `SELECT current_date::text`).Scan(&today); err != nil {
+		return false, fmt.Errorf("reading the date: %w", err)
 	}
 	whole := len(seasons) == 0
 	for _, season := range facts.GetSeasons() {
@@ -68,6 +61,26 @@ func Complete(ctx context.Context, tx pgx.Tx, title *pluginv1.RequestTitle, seas
 	return len(seasons) > 0 && !slices.ContainsFunc(seasons, func(number int32) bool {
 		return !slices.ContainsFunc(facts.GetSeasons(), func(season *pluginv1.LibrarySeasonFacts) bool { return season.GetNumber() == number })
 	}), nil
+}
+
+// unvouched returns those of the series whose episode list Silo cannot vouch
+// for: a season that has started has no episodes, or an episode with a file
+// lacks details. Nothing need be missing, but they are not called whole.
+func unvouched(ctx context.Context, tx pgx.Tx, series []string) ([]string, error) {
+	rows, err := tx.Query(ctx, `
+		SELECT content_id FROM media_items WHERE content_id = ANY($1) AND episode_metadata_incomplete
+		UNION
+		SELECT s.series_id FROM seasons s
+		WHERE s.series_id = ANY($1) AND s.season_number > 0 AND s.air_date <= current_date
+		  AND NOT EXISTS (SELECT 1 FROM episodes e WHERE e.series_id = s.series_id AND e.season_number = s.season_number)`, series)
+	if err != nil {
+		return nil, fmt.Errorf("reading the state of episode lists: %w", err)
+	}
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, fmt.Errorf("reading the state of episode lists: %w", err)
+	}
+	return ids, nil
 }
 
 // count returns a season's episodes that have aired, that are dated to air

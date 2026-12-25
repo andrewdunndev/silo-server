@@ -5,6 +5,7 @@
 ./internal/requestsystem/library TestFactsQueriesDB
 ./internal/requestsystem/library TestFactsReportWhatIsThereDB
 ./internal/requestsystem/library TestFactsSettleDB
+./internal/requestsystem/library TestFactsTellOfIncompleteEpisodeMetadataDB
 ./internal/requestsystem/library TestFindForNamesAnItemWithAFileDB
 ./internal/requestsystem/library TestForgottenTitleInADisabledLibraryIsNotGoneDB
 ./internal/requestsystem/library TestOtherTypesDB

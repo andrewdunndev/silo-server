@@ -68,7 +68,7 @@ func NewFacts(pool *pgxpool.Pool, scopes Scopes) *Facts {
 // Without a person it also says of which titles the plugin, owner, knows a copy
 // that is missing and that the Watcher has not told it is gone.
 //
-// It runs at most eight queries whatever the number of titles, beside
+// It runs at most nine queries whatever the number of titles, beside
 // resolving the person's access.
 func (f *Facts) GetLibraryFacts(ctx context.Context, owner requestsystem.Owner, req *pluginv1.GetLibraryFactsRequest) (*pluginv1.GetLibraryFactsResponse, error) {
 	titles := req.GetTitles()
@@ -101,8 +101,14 @@ func (f *Facts) GetLibraryFacts(ctx context.Context, owner requestsystem.Owner, 
 		if err != nil {
 			return err
 		}
-		for i := range holdings {
-			response.Titles[i] = holdings[i].facts()
+		doubtful, err := unvouched(ctx, tx, itemsOf(holdings, mediaSeries))
+		if err != nil {
+			return err
+		}
+		for i, h := range holdings {
+			facts := h.facts()
+			facts.EpisodeMetadataIncomplete = facts.Present && slices.ContainsFunc(h.items, func(id string) bool { return slices.Contains(doubtful, id) })
+			response.Titles[i] = facts
 		}
 		if viewer != nil {
 			return nil

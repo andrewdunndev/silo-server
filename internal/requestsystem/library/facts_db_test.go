@@ -149,6 +149,45 @@ func TestFactsForAPersonDB(t *testing.T) {
 	}
 }
 
+// The facts say when Silo cannot vouch for a series' episode list, even with a
+// file for every listed episode. Someone who sees none of the series is not
+// told.
+func TestFactsTellOfIncompleteEpisodeMetadataDB(t *testing.T) {
+	w := newWorld(t)
+	shows := w.library("series")
+	add := func() (*pluginv1.RequestTitle, string) {
+		title := newTitle(mediaSeries)
+		id := w.item(shows, title)
+		w.episode(shows, id, 1, 1, -30, "2160p")
+		return title, id
+	}
+	full, _ := add()
+	unrefreshed, id := add()
+	w.exec(`UPDATE media_items SET episode_metadata_incomplete = true WHERE content_id = $1`, id)
+	emptySeason, id := add()
+	w.exec(`INSERT INTO seasons (content_id, series_id, season_number, title, air_date) VALUES ($1 || '-s2', $1, 2, 'x', current_date - 1)`, id)
+	announced, id := add()
+	w.exec(`INSERT INTO seasons (content_id, series_id, season_number, title, air_date) VALUES ($1 || '-s2', $1, 2, 'x', current_date + 9)`, id)
+	w.exec(`UPDATE user_profiles SET max_playback_quality = '1080p' WHERE id = $1`, w.who.ProfileID)
+
+	for name, tc := range map[string]struct {
+		who  requestsystem.Person
+		want []bool
+	}{
+		"the whole server": {requestsystem.Person{}, []bool{false, true, true, false}},
+		"another profile":  {w.profile(w.who.AccountID), []bool{false, true, true, false}},
+		"may not play 4K":  {w.who, []bool{false, false, false, false}},
+	} {
+		var got []bool
+		for _, facts := range w.ask(tc.who, full, unrefreshed, emptySeason, announced).GetTitles() {
+			got = append(got, facts.GetEpisodeMetadataIncomplete())
+		}
+		if !slices.Equal(got, tc.want) {
+			t.Errorf("%s: incomplete %v, want %v", name, got, tc.want)
+		}
+	}
+}
+
 // A library can hold a title more than once. The one a viewer is sent to has
 // something to play.
 func TestFindForNamesAnItemWithAFileDB(t *testing.T) {
@@ -235,7 +274,7 @@ func TestFactsQueriesDB(t *testing.T) {
 		w.ask(requestsystem.Person{}, titles...)
 		return w.queries.Load() - before
 	}
-	if one, all := count(titles[0]), count(titles...); all != one || all > 10 { // eight, BEGIN and COMMIT
+	if one, all := count(titles[0]), count(titles...); all != one || all > 11 { // nine, BEGIN and COMMIT
 		t.Fatalf("one title took %d queries and 50 took %d", one, all)
 	}
 }
