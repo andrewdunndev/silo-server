@@ -197,7 +197,8 @@ sign-in.
 - Nothing here can fail a sign-in. A refused address, a failed or oversized
   download, a non-image or an unavailable avatar store is a log line without
   the URL, and the profile keeps no avatar.
-- Only sign-ins adopt a picture; the `CheckAccount` re-check does not.
+- Any sign-in adopts a picture, a linking or network one included; the
+  `CheckAccount` re-check does not.
 - A server with no avatar store (`avatar_upload_enabled` false) adopts
   nothing.
 

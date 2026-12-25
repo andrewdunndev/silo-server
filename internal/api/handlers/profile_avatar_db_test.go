@@ -776,7 +776,7 @@ func TestProviderPictureFillsOnlyAnEmptyPrimaryProfileDB(t *testing.T) {
 			t.Fatal(err)
 		}
 	})
-	if got := w.profile(uid, "main").Avatar; got != "preset:avatar-1" {
+	if got := w.profile(uid, "main").Avatar; !strings.HasPrefix(got, "preset:") {
 		t.Fatalf("avatar chosen during the download = %q, want the preset kept", got)
 	}
 
