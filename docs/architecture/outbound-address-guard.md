@@ -3,8 +3,9 @@
 Some features make Silo send HTTP requests to an address a user typed or a
 third party supplied: history import, webhook sync, notification webhooks,
 collection posters set from a URL, artwork URLs from metadata providers,
-subtitle file links from OpenSubtitles, catalog seed imports from a URL, and
-plugin repository catalogs and packages.
+subtitle file links from OpenSubtitles, account pictures from sign-in
+providers ([Provider picture](external-sign-in.md#provider-picture)), catalog
+seed imports from a URL, and plugin repository catalogs and packages.
 The server sits on a network the user may not: a household LAN, or a cluster
 with its database, cache, transcode nodes, and a cloud metadata endpoint. An
 unchecked address lets anyone who can sign in probe that network from the

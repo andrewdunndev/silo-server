@@ -185,7 +185,11 @@ else is no picture) may become an avatar. After the account resolves, the
 server adopts it only when the account's primary profile has no avatar: never
 over a preset or an upload the person chose, and never on another profile.
 A person who removes the avatar gets the provider's picture again at the next
-sign-in.
+sign-in, also when an admin removed it.
+
+A provider whose picture address resolves to a private or local-network
+address gets no avatar. Only a server log line says so: the person, the admin
+pages and the API are told nothing.
 
 - The server fetches the URL itself, in the background, with the guarded
   image fetcher the poster links use: public addresses only, 4 MiB, the type
@@ -195,8 +199,8 @@ sign-in.
   provider's image host, and a token in the URL (Authentik adds one) is used
   once.
 - Nothing here can fail a sign-in. A refused address, a failed or oversized
-  download, a non-image or an unavailable avatar store is a log line without
-  the URL, and the profile keeps no avatar.
+  download, a non-image or a failed avatar write is a log line with no part
+  of the URL or of a redirect's URL, and the profile keeps no avatar.
 - Any sign-in adopts a picture, a linking or network one included; the
   `CheckAccount` re-check does not.
 - A server with no avatar store (`avatar_upload_enabled` false) adopts

@@ -6,12 +6,16 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net"
 	"net/url"
+	"os"
 	"strings"
+	"syscall"
 	"testing"
 	"testing/synctest"
 
 	"github.com/Silo-Server/silo-server/internal/imagecache"
+	"github.com/Silo-Server/silo-server/internal/netguard"
 )
 
 type pictureFetcherFunc func(ctx context.Context) (imagecache.RemoteImage, error)
@@ -57,17 +61,29 @@ func TestProviderPictureSyncOutlivesTheSignInRequest(t *testing.T) {
 	})
 }
 
-// A picture URL can carry a token in any part, so a failed download is logged
-// with its cause and without the URL.
+// A picture URL can carry a token in any part, and a redirect brings another
+// URL, so a failed download is logged with its cause and no part of either.
 func TestProviderPictureFailureLogHidesTheURL(t *testing.T) {
 	var logs strings.Builder
 	prev := slog.Default()
 	slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
 	t.Cleanup(func() { slog.SetDefault(prev) })
-	(&ProviderPictures{avatars: &emptyAvatars{}, fetcher: pictureFetcherFunc(func(context.Context) (imagecache.RemoteImage, error) {
-		return imagecache.RemoteImage{}, fmt.Errorf("http get: %w", &url.Error{Op: "Get", URL: providerPictureURL, Err: errors.New("connection refused")})
-	})}).adopt(t.Context(), 7, providerPictureURL)
-	if got := logs.String(); !strings.Contains(got, "connection refused") || strings.Contains(got, "s3cret") {
-		t.Fatalf("log = %q, want the cause without the URL", got)
+	for _, tc := range []struct {
+		cause error
+		want  string
+	}{
+		{&net.OpError{Op: "dial", Err: os.NewSyscallError("connect", syscall.ECONNREFUSED)}, "connection refused"},
+		{&net.DNSError{Err: "no such host", Name: "id.example.test"}, "host name lookup failed"},
+		{fmt.Errorf("image host %q is not allowed: %w", "id.example.test", netguard.ErrPrivateDestination), "local network"},
+		{errors.New(`failed to parse Location header "/s3cret/%zz": invalid URL escape "%zz"`), "download failed"},
+	} {
+		logs.Reset()
+		(&ProviderPictures{avatars: &emptyAvatars{}, fetcher: pictureFetcherFunc(func(context.Context) (imagecache.RemoteImage, error) {
+			return imagecache.RemoteImage{}, fmt.Errorf("http get: %w", &url.Error{Op: "Get", URL: providerPictureURL, Err: tc.cause})
+		})}).adopt(t.Context(), 7, providerPictureURL)
+		got := logs.String()
+		if !strings.Contains(got, tc.want) || strings.Contains(got, "s3cret") || strings.Contains(got, "example.test") || strings.Contains(got, "%zz") {
+			t.Errorf("log = %q, want %q and no part of a URL", got, tc.want)
+		}
 	}
 }

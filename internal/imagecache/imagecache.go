@@ -592,6 +592,11 @@ func (c *Cacher) downloadImage(ctx context.Context, rawURL string) ([]byte, erro
 	return download(ctx, c.httpClient, rawURL, c.enforcePublicURLs, maxDownloadBytes)
 }
 
+// StatusError is the HTTP status of a download answered with other than 200.
+type StatusError int
+
+func (e StatusError) Error() string { return fmt.Sprintf("unexpected status %d", int(e)) }
+
 // download is the one guarded artwork download: the image-cache job and the
 // remote poster fetcher both use it, so they share the timeout and the address
 // checks. It reads at most maxBytes, so a caller with a lower cap never
@@ -635,7 +640,7 @@ func downloadWithTimeout(ctx context.Context, client *http.Client, rawURL string
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("unexpected status %d", resp.StatusCode)
+		return nil, StatusError(resp.StatusCode)
 	}
 	if resp.ContentLength > maxBytes {
 		return nil, fmt.Errorf("image exceeds %d byte limit: %w", maxBytes, ErrRemoteTooLarge)

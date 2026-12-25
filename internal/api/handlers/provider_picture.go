@@ -7,12 +7,14 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"net/url"
+	"net"
 	"runtime/debug"
+	"syscall"
 	"time"
 
 	"github.com/Silo-Server/silo-server/internal/imagecache"
 	"github.com/Silo-Server/silo-server/internal/logredact"
+	"github.com/Silo-Server/silo-server/internal/netguard"
 	"github.com/Silo-Server/silo-server/internal/userstore"
 )
 
@@ -79,12 +81,7 @@ func (p *ProviderPictures) adopt(ctx context.Context, userID int, pictureURL str
 	}
 	image, err := p.fetcher.Fetch(ctx, fmt.Sprintf("provider-picture:%d", userID), pictureURL)
 	if err != nil {
-		// A transport error quotes the URL it requested, and a provider's
-		// picture URL can carry a token: log the cause alone.
-		if urlErr, ok := errors.AsType[*url.Error](err); ok {
-			err = urlErr.Err
-		}
-		slog.InfoContext(ctx, "provider picture not fetched", "component", "auth", "user_id", userID, "error", logredact.ErrorText(err))
+		slog.InfoContext(ctx, "provider picture not fetched", "component", "auth", "user_id", userID, "error", pictureFetchFailure(err))
 		return
 	}
 	if posterExtension(image.ContentType) == "" {
@@ -99,6 +96,30 @@ func (p *ProviderPictures) adopt(ctx context.Context, userID int, pictureURL str
 	if stored {
 		slog.InfoContext(ctx, "provider picture adopted as the primary profile avatar", "component", "auth", "user_id", userID)
 	}
+}
+
+// pictureFetchFailure says why a download failed, in fixed words. The error's
+// own text can quote the picture URL, a redirect's URL or their host, and
+// either URL can carry a token.
+func pictureFetchFailure(err error) string {
+	for _, cause := range []error{
+		netguard.ErrPrivateDestination, netguard.ErrBlockedDestination, context.DeadlineExceeded,
+		imagecache.ErrNotImage, imagecache.ErrRemoteTooLarge, imagecache.ErrRemoteBusy,
+	} {
+		if errors.Is(err, cause) {
+			return cause.Error()
+		}
+	}
+	if status, ok := errors.AsType[imagecache.StatusError](err); ok {
+		return status.Error()
+	}
+	if errno, ok := errors.AsType[syscall.Errno](err); ok {
+		return errno.Error()
+	}
+	if _, ok := errors.AsType[*net.DNSError](err); ok {
+		return "host name lookup failed"
+	}
+	return "download failed"
 }
 
 // primaryProfile returns the account's primary profile, nil when it has none.

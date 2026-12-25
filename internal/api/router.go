@@ -354,7 +354,9 @@ type Dependencies struct {
 	// AccountResolver resolves external sign-ins to accounts; the router
 	// hands it the avatar sync that adopts a provider's picture (nil when
 	// no sign-in provider can be installed).
-	AccountResolver *auth.AccountResolver
+	AccountResolver interface {
+		SetPictureSync(sync func(ctx context.Context, userID int, pictureURL string))
+	}
 	// PublicURL is the externally-reachable origin (scheme + host) for this
 	// silo instance. Used to build redirect_uri values handed to OAuth
 	// IdPs. Empty disables the /oauth/{install_id}/{init,callback} routes.

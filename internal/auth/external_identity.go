@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"net/url"
 	"strings"
 
 	pluginv1 "github.com/Silo-Server/silo-plugin-sdk/pkg/pluginproto/silo/plugin/v1"
@@ -70,9 +69,10 @@ type ExternalIdentity struct {
 	Username    string
 	Email       string
 	DisplayName string
-	// PictureURL is the provider's absolute http(s) account picture URL, ""
-	// when it sent none or one the host cannot fetch. It is never stored: a
-	// sign-in may fetch it once (AccountResolver.SetPictureSync).
+	// PictureURL is the provider's account picture URL as sent, "" when it
+	// sent none. It is never stored: a sign-in may fetch it once
+	// (AccountResolver.SetPictureSync), and the fetch refuses anything but an
+	// absolute http(s) URL.
 	PictureURL string
 	// EmailVerified is nil when the provider did not say.
 	EmailVerified *bool
@@ -114,23 +114,12 @@ func externalIdentityFromResponse(ctx context.Context, installationID int, respo
 		Username:        strings.TrimSpace(response.GetUsername()),
 		Email:           strings.TrimSpace(response.GetEmail()),
 		DisplayName:     strings.TrimSpace(response.GetDisplayName()),
-		PictureURL:      fetchablePictureURL(response.GetPictureUrl()),
+		PictureURL:      strings.TrimSpace(response.GetPictureUrl()),
 		EmailVerified:   response.EmailVerified,
 		ManagedRole:     response.GetManagedRole(),
 		GroupMembership: membershipFromResponse(response.GetGroupMembership()),
 		RefreshState:    response.GetRefreshState(),
 	}, nil
-}
-
-// fetchablePictureURL returns raw when it is an absolute http(s) URL with a
-// host, and "" otherwise (SDK docs/auth-provider.md: picture_url).
-func fetchablePictureURL(raw string) string {
-	raw = strings.TrimSpace(raw)
-	parsed, err := url.Parse(raw)
-	if err != nil || parsed.Host == "" || (parsed.Scheme != schemeHTTPS && parsed.Scheme != schemeHTTP) {
-		return ""
-	}
-	return raw
 }
 
 func denialError(denial pluginv1.AuthDenial) error {
