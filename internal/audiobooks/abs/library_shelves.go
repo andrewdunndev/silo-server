@@ -9,10 +9,10 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"unicode"
 
 	"github.com/Silo-Server/silo-server/internal/catalog"
 	"github.com/Silo-Server/silo-server/internal/models"
+	"github.com/Silo-Server/silo-server/internal/naturalorder"
 )
 
 // NamedID is an {id, name} pair of the ABS filter data.
@@ -141,7 +141,7 @@ func (h *Handler) libraryFilterData(r *http.Request, lib AudiobookLibrary, acces
 		return FilterData{}, err
 	}
 	byName := func(a, b NamedID) int {
-		if c := naturalCompare(a.Name, b.Name); c != 0 {
+		if c := naturalorder.Compare(a.Name, b.Name); c != 0 {
 			return c
 		}
 		return strings.Compare(a.ID, b.ID)
@@ -150,7 +150,7 @@ func (h *Handler) libraryFilterData(r *http.Request, lib AudiobookLibrary, acces
 	slices.SortFunc(fd.Series, byName)
 	for _, list := range [][]string{fd.Genres, fd.Tags, fd.Narrators, fd.Languages, fd.Publishers, fd.PublishedDecades} {
 		slices.SortFunc(list, func(a, b string) int {
-			if c := naturalCompare(a, b); c != 0 {
+			if c := naturalorder.Compare(a, b); c != 0 {
 				return c
 			}
 			return strings.Compare(a, b)
@@ -174,7 +174,7 @@ func (h *Handler) handleLibraryNarrators(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	slices.SortFunc(rows, func(a, b NarratorSummary) int {
-		if c := naturalCompare(a.Name, b.Name); c != 0 {
+		if c := naturalorder.Compare(a.Name, b.Name); c != 0 {
 			return c
 		}
 		return strings.Compare(a.Name, b.Name)
@@ -450,42 +450,4 @@ func withoutAuthorsAndSeries(item *models.MediaItem) *models.MediaItem {
 // not "2.0".
 func absSequenceString(index float64) string {
 	return strconv.FormatFloat(index, 'f', -1, 64)
-}
-
-// naturalCompare orders strings the way ABS's naturalSort does (an
-// Intl.Collator with numeric collation and base sensitivity): letters compare
-// without case, and runs of digits compare by value.
-func naturalCompare(a, b string) int {
-	ar, br := []rune(a), []rune(b)
-	i, j := 0, 0
-	for i < len(ar) && j < len(br) {
-		if unicode.IsDigit(ar[i]) && unicode.IsDigit(br[j]) {
-			si, sj := i, j
-			for i < len(ar) && unicode.IsDigit(ar[i]) {
-				i++
-			}
-			for j < len(br) && unicode.IsDigit(br[j]) {
-				j++
-			}
-			na := strings.TrimLeft(string(ar[si:i]), "0")
-			nb := strings.TrimLeft(string(br[sj:j]), "0")
-			if len(na) != len(nb) {
-				return len(na) - len(nb)
-			}
-			if c := strings.Compare(na, nb); c != 0 {
-				return c
-			}
-			continue
-		}
-		ca, cb := unicode.ToLower(ar[i]), unicode.ToLower(br[j])
-		if ca != cb {
-			if ca < cb {
-				return -1
-			}
-			return 1
-		}
-		i++
-		j++
-	}
-	return (len(ar) - i) - (len(br) - j)
 }

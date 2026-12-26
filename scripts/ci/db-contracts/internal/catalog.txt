@@ -1,6 +1,23 @@
 # A provider's answer, a reset or an Identify replaces the work id a book's own
 # files name.
 ./internal/catalog TestFileWorkIDOutranksProviderDB
+# A folder is listed or counts an episode although no card shows it, so it opens
+# empty.
+./internal/catalog TestFolderEpisodesWithoutCardDB
+# A viewer reads a folder's name, count or poster that comes from titles their
+# limits hide.
+./internal/catalog TestFolderListingHidesRestrictedDB
+# A folder or video is skipped or repeated while someone pages through a folder
+# and a scan adds files.
+./internal/catalog TestFolderPagesAreStableDB
+# A library with several roots shows a folder twice, or files under a root that
+# was taken out of the library.
+./internal/catalog TestFolderRootsMergeDB
+# Different videos in one folder show the same name and cannot be told apart, or
+# a viewer reads the file name of a title that is alone.
+./internal/catalog TestFolderTitlesThatReadTheSameDB
+# A video cannot be reached by opening folders from the library's top level.
+./internal/catalog TestFolderWalkReachesEveryTitleDB
 # A viewer sees the title of a collection that holds only titles their limits
 # hide, when it is deleted while they list collections.
 ./internal/catalog TestListedCollectionDeletedBeforeCountStaysHiddenDB

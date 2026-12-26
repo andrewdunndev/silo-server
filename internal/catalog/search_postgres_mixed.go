@@ -855,6 +855,15 @@ func appendEpisodeLibrarySearchAccess(
 	args *[]any,
 	argIdx *int,
 ) {
+	appendEpisodeFileLibraryAccess(episodeIDExpr, filter, conditions, args, argIdx)
+	// File membership is not enough: a series linked to a disabled library is
+	// hidden at detail/play, so search must hide those episodes too.
+	appendEpisodeParentLibraryAccess(seriesIDExpr, filter, conditions, args, argIdx)
+}
+
+// appendEpisodeFileLibraryAccess applies the viewer's libraries to an episode's
+// own rows in episode_libraries. Its series' libraries are a separate check.
+func appendEpisodeFileLibraryAccess(episodeIDExpr string, filter AccessFilter, conditions *[]string, args *[]any, argIdx *int) {
 	if filter.AllowedLibraryIDs != nil {
 		*conditions = append(*conditions, fmt.Sprintf(
 			"EXISTS (SELECT 1 FROM episode_libraries allowed_el WHERE allowed_el.episode_id = %s AND allowed_el.media_folder_id = ANY($%d))",
@@ -869,7 +878,4 @@ func appendEpisodeLibrarySearchAccess(
 		*args = append(*args, filter.DisabledLibraryIDs)
 		*argIdx++
 	}
-	// File membership is not enough: a series linked to a disabled library is
-	// hidden at detail/play, so search must hide those episodes too.
-	appendEpisodeParentLibraryAccess(seriesIDExpr, filter, conditions, args, argIdx)
 }
