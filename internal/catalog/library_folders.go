@@ -62,6 +62,10 @@ type LibraryFolderEntry struct {
 	// FileCount counts the visible files below a folder, or a title's visible
 	// files directly in this one.
 	FileCount int
+	// PicturePath is the stored copy of a folder's own picture, "" when it has
+	// none or the viewer may not be shown it (folderSource.ownPictures).
+	PicturePath      string
+	PictureThumbhash string
 
 	position LibraryFolderPosition
 }
@@ -118,10 +122,50 @@ func (r *FolderRepository) ListLibraryFolder(ctx context.Context, libraryID int,
 			entries[i].Path = path.Join(folder, entries[i].position.Tie)
 		}
 	}
-	if len(entries) <= limit {
-		return entries, nil, nil
+	var next *LibraryFolderPosition
+	if len(entries) > limit {
+		entries, next = entries[:limit], &entries[limit-1].position
 	}
-	return entries[:limit], &entries[limit-1].position, nil
+	if source.ownPictures {
+		if err := r.folderPictures(ctx, libraryID, roots, entries); err != nil {
+			return nil, nil, err
+		}
+	}
+	return entries, next, nil
+}
+
+// folderPictures sets the folder entries' own pictures. Of a folder that lies
+// under several roots, the picture with the smallest path is shown.
+func (r *FolderRepository) folderPictures(ctx context.Context, libraryID int, roots []string, entries []LibraryFolderEntry) error {
+	at := map[string]int{}
+	var folders []string
+	for i, e := range entries {
+		if e.Kind != LibraryFolderEntryFolder {
+			continue
+		}
+		for _, root := range roots {
+			folder := path.Join(root, e.Path)
+			at[folder], folders = i, append(folders, folder)
+		}
+	}
+	if len(folders) == 0 {
+		return nil
+	}
+	rows, err := r.pool.Query(ctx, `SELECT folder_path, picture_path, picture_thumbhash FROM library_folder_pictures
+		WHERE media_folder_id = $1 AND folder_path = ANY($2) AND picture_path <> ''
+		ORDER BY folder_path COLLATE "C" DESC`, libraryID, folders)
+	if err != nil {
+		return fmt.Errorf("querying folder pictures: %w", err)
+	}
+	var folder, picture, thumbhash string
+	if _, err := pgx.ForEachRow(rows, []any{&folder, &picture, &thumbhash}, func() error {
+		e := &entries[at[folder]]
+		e.PicturePath, e.PictureThumbhash = picture, thumbhash
+		return nil
+	}); err != nil {
+		return fmt.Errorf("reading folder pictures: %w", err)
+	}
+	return rows.Err()
 }
 
 // validFolderPath refuses anything but a plain relative path: ".." would leave
@@ -177,7 +221,11 @@ type folderSource struct {
 	// titles joins the title's row (mi). limited is set when where reads it.
 	titles  string
 	limited bool
-	args    []any
+	// ownPictures is false for a viewer with any limit on titles. A folder's
+	// picture can be the poster of a title hidden from them, and nothing in the
+	// catalog says so, least of all once that title's files are gone.
+	ownPictures bool
+	args        []any
 }
 
 func newFolderSource(libraryID int, folder string, roots []string, filter AccessFilter) folderSource {
@@ -220,6 +268,7 @@ func newFolderSource(libraryID int, folder string, roots []string, filter Access
 	withoutTitles := len(conditions)
 	applyAccessFilter("mi", filter, &conditions, &args, &next)
 	s.limited, s.args = len(conditions) > withoutTitles, args
+	s.ownPictures = !s.limited && len(filter.DisabledLibraryIDs) == 0
 	s.where = ` WHERE mf.media_folder_id = $1 AND mf.missing_since IS NULL
 		AND (` + strings.Join(ranges, " OR ") + `)
 		AND ` + strings.Join(conditions, " AND ")

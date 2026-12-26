@@ -25,9 +25,12 @@ func (e *TrashError) Unwrap() error { return e.Err }
 // that overlap in time can both count the same file.
 type ScanResult struct {
 	deferredExtras []extraCandidate
-	New            int
-	Updated        int
-	Unchanged      int
+	// unverifiedPaths lists the paths under which the scan could not tell what
+	// exists; nothing recorded at or below one of them may be removed.
+	unverifiedPaths []string
+	New             int
+	Updated         int
+	Unchanged       int
 	// NoVideo counts files in a movie, series or mixed library that hold no
 	// video stream and were left out of the catalog.
 	NoVideo            int

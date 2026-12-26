@@ -400,6 +400,46 @@ func TestFolderRootsMergeDB(t *testing.T) {
 	}
 }
 
+// TestFolderPictureOnlyWithoutTitleLimitsDB stores pictures of a folder that
+// every viewer sees. Any limit on titles must hide them, also where no title is
+// hidden from the viewer.
+func TestFolderPictureOnlyWithoutTitleLimitsDB(t *testing.T) {
+	f := newFolderFixture(t, "/a", "/b")
+	other := f.addLibrary()
+	f.add("/b/Jazz/x.mkv", "x", "movie", "matched")
+	f.add("/a/Jazz/y.mkv", "x", "movie", "matched")
+	f.add("/a/Blues/z.mkv", "z", "movie", "matched")
+	f.flush()
+	f.exec(`UPDATE media_items SET advisory_age=8 WHERE content_id LIKE $1`, f.id+"%")
+	f.exec(`INSERT INTO library_folder_pictures(media_folder_id,folder_path,picture_path) VALUES
+		($1,$3||'/b/Jazz','from b'), ($1,$3||'/a/Jazz','from a'), ($1,$3||'/a/Blues',''), ($2,$3||'/a/Blues','from another library')`,
+		f.library, other, "/"+f.id)
+	limits := func(l access.MaturityLimits) AccessFilter { return AccessFilter{MaturityLimits: l} }
+	for name, tc := range map[string]struct {
+		filter AccessFilter
+		want   string
+	}{
+		"no limit":       {AccessFilter{}, "from a"},
+		"quality":        {AccessFilter{MaxPlaybackQuality: "1080p"}, "from a"},
+		"library list":   {AccessFilter{AllowedLibraryIDs: []int{f.library}}, "from a"},
+		"rating":         {limits(access.MaturityLimits{MaxContentRating: "R"}), ""},
+		"unrated":        {limits(access.MaturityLimits{MaxContentRating: "R", AllowUnratedContent: true}), ""},
+		"advisory age":   {limits(access.MaturityLimits{MaxAdvisoryAge: 17}), ""},
+		"tag":            {limits(access.MaturityLimits{ExcludedTags: []string{"private"}}), ""},
+		"allowed titles": {limits(access.MaturityLimits{MaxContentRating: "G", AllowedTitleIDs: []string{f.id + "-x", f.id + "-z"}}), ""},
+		"type":           {AccessFilter{ExcludedMediaTypes: []string{"podcast"}}, ""},
+		"hidden library": {AccessFilter{DisabledLibraryIDs: []int{other}}, ""},
+	} {
+		got := map[string]string{}
+		for _, e := range f.level("", tc.filter, 1) {
+			got[e.Name] = e.PicturePath
+		}
+		if len(got) != 2 || got["Jazz"] != tc.want || got["Blues"] != "" {
+			t.Errorf("%s: pictures %q, want %q for Jazz only", name, got, tc.want)
+		}
+	}
+}
+
 // TestFolderTitlesThatReadTheSameDB: lessons matched by one movie.nfo are titles
 // of one name and year. They show their file names, but not to a viewer who sees
 // only one of them, and not a name an administrator locked.

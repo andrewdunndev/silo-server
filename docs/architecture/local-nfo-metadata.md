@@ -375,6 +375,12 @@ precedence order, each tried with `.jpg`, `.jpeg`, `.png`, `.webp`, `.tbn`,
   subtree scan of its folder, like any sidecar change. API v2 detail returns it
   as `extras[].still_url`, and Jellyfin clients get it as the extra's Primary
   image.
+- In a library with folder browsing on (`folders_enabled`), a scan also copies the
+  first of `poster`, `folder`, `cover` and `default` in each folder below a library
+  root as that folder's own picture (`internal/scanner/folder_pictures.go`, table
+  `library_folder_pictures`), with the rules of an extra's sidecar. A folder that is
+  gone loses its picture, but not under a root the scan could not reach or a path it
+  could not read.
 - An extra without a sidecar gets a frame of its video instead
   (`internal/extrastills`, the hidden `generate_extra_stills` task, at startup
   and every 15 minutes, in every library): a tenth of the way in, between 5

@@ -242,6 +242,24 @@ func (c *Cacher) CacheExtraStill(ctx context.Context, data []byte, extraID strin
 	return res.OriginalPath, res.Thumbhash, nil
 }
 
+// CacheFolderPicture stores the picture a library folder holds under
+// "local/folders/{hash}/poster/...", with the poster variants. The hash is of the
+// bytes: a key reaches viewers in artwork URLs, so it must not follow the folder's
+// path. Folders with the same picture share the stored copy.
+func (c *Cacher) CacheFolderPicture(ctx context.Context, data []byte) (storedPath string, thumbhash string, err error) {
+	digest := sha256.Sum256(data)
+	res, err := c.CacheBytes(ctx, data, CacheRequest{
+		ProviderID:  "local",
+		ContentType: "folders",
+		ContentID:   hex.EncodeToString(digest[:16]),
+		ImageType:   metadata.ImagePoster,
+	})
+	if err != nil {
+		return "", "", err
+	}
+	return res.OriginalPath, res.Thumbhash, nil
+}
+
 // moviesContentType is the key segment of movie artwork.
 const moviesContentType = "movies"
 

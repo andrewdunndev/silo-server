@@ -1548,10 +1548,19 @@ know:
 
 | `kind` | Member | What it is |
 |---|---|---|
-| `folder` | `folder` | A folder with a video the viewer can see at any depth. `file_count` counts those videos, two versions of a film as 2. `picture_url` is the poster of the first title below, if it has one. |
+| `folder` | `folder` | A folder with a video the viewer can see at any depth. `file_count` counts those videos, two versions of a film as 2. `picture_url` is the picture the folder holds, else the poster of the first title below, if it has one. |
 | `title` | `item` | A movie or episode, as the usual card. `name` is set when the title has no match, or the same name and year as another one here: show it in place of the title. `file_count` is set when several of its files lie in this folder. |
 | `file` | `file` | A video its title's page cannot tell apart: a series' file without an episode, or one of several different videos filed under one title. Show `name`. |
 | `extra` | `extra` | A trailer, interview or other extra, which plays by its `content_id`. |
+
+A folder's own picture is an image named `poster`, `folder`, `cover` or `default`
+(the first of these it has) that lies in it. The first scan after `folders_enabled`
+is turned on copies it to artwork storage, and later scans follow a change or
+removal. That first scan reads the picture of every folder, also a film's own
+poster, so a large library takes longer and stores one more copy. A viewer with any
+limit on titles (content rating, advisory age, excluded tags or a library hidden
+from them) always gets the poster of a title they can see instead: the picture may
+be that of a title hidden from them.
 
 Start a `file` entry with its `file_id`, `allow_alternate_versions: false`,
 `start_position: 0` and `progress_persistence: "client"`. Otherwise the server may

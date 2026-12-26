@@ -46,3 +46,7 @@
 ./internal/scanner TestOverlappingEbookReadsDB
 # A manga chapter keeps ignoring its info file after the file was repaired.
 ./internal/scanner TestMangaChapterReadsRepairedInfoFileDB
+
+# A folder keeps a picture that is gone, or loses one because its drive was offline
+# or its folder could not be read.
+./internal/scanner TestSyncFolderPicturesDB

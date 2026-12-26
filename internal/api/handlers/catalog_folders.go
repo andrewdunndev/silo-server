@@ -7,6 +7,7 @@ import (
 	"slices"
 
 	"github.com/Silo-Server/silo-server/internal/catalog"
+	"github.com/Silo-Server/silo-server/internal/imagesize"
 )
 
 // LibraryFolderView is one page of a library folder as one viewer sees it.
@@ -18,6 +19,8 @@ type LibraryFolderView struct {
 	// vanished since the entries were read is missing.
 	Cards  map[string]CollectionItemView
 	Extras map[string]catalog.ItemExtraInfo
+	// Pictures holds the URLs of the folders' own pictures by stored path.
+	Pictures map[string]string
 }
 
 // SetFolderRepository sets the repository LibraryFolder reads.
@@ -44,15 +47,17 @@ func (h *CatalogHandler) LibraryFolder(ctx context.Context, v ItemViewer, librar
 	if err != nil {
 		return LibraryFolderView{}, apiError(http.StatusInternalServerError, "internal_error", "Failed to list the folder").WithCause(err)
 	}
-	var titles, extras []string
+	var titles, extras, pictures []string
 	for _, e := range view.Entries {
 		switch e.Kind {
 		case catalog.LibraryFolderEntryFolder, catalog.LibraryFolderEntryTitle:
 			titles = append(titles, e.ContentID)
+			pictures = append(pictures, e.PicturePath)
 		case catalog.LibraryFolderEntryExtra:
 			extras = append(extras, e.ContentID)
 		}
 	}
+	view.Pictures = h.itemsH.detailSvc.PresignImageURLs(ctx, pictures, "poster", string(v.Access.ImageSizeFor(imagesize.SlotPoster)))
 	// Several folders can show the same title's poster.
 	slices.Sort(titles)
 	titles = slices.Compact(titles)

@@ -38,27 +38,27 @@ const maxExtraStillBytes = 25 << 20
 // extraStillSourceScheme prefixes still_source for a sidecar copy.
 const extraStillSourceScheme = "file://"
 
-// errUndecodableExtraStill marks a sidecar whose bytes are not a readable
+// errUndecodableImage marks a sidecar whose bytes are not a readable
 // image; it is skipped until it changes.
-var errUndecodableExtraStill = errors.New("extra image cannot be decoded")
+var errUndecodableImage = errors.New("image cannot be decoded")
 
-// extraStillDirs finds extras' sidecar images. It uses the directory listings
+// sidecarDirs finds sidecar images. It uses the directory listings
 // the scan walk already read (SidecarListing, which covers every image
 // extension) and reads any other directory once per scan, so extras sharing a
 // folder cost one listing between them.
-type extraStillDirs struct {
+type sidecarDirs struct {
 	walked SidecarListing
 	// names maps a directory to its image names, lowercased name to the
 	// spellings on disk, or to nil when it could not be read.
 	names map[string]map[string][]string
 }
 
-func newExtraStillDirs(walked SidecarListing) *extraStillDirs {
-	return &extraStillDirs{walked: walked, names: make(map[string]map[string][]string)}
+func newSidecarDirs(walked SidecarListing) *sidecarDirs {
+	return &sidecarDirs{walked: walked, names: make(map[string]map[string][]string)}
 }
 
 // imageNames returns dir's image names, and false when dir cannot be read.
-func (d *extraStillDirs) imageNames(dir string) (map[string][]string, bool) {
+func (d *sidecarDirs) imageNames(dir string) (map[string][]string, bool) {
 	if names, ok := d.names[dir]; ok {
 		return names, names != nil
 	}
@@ -90,19 +90,28 @@ func (d *extraStillDirs) imageNames(dir string) (map[string][]string, bool) {
 // and preferring an exact spelling, or "" when it has none. ok is false when
 // the folder or one of its images could not be read, so whether the extra
 // has an image is unknown.
-func (d *extraStillDirs) find(videoPath string) (path string, info fs.FileInfo, ok bool) {
-	dir := filepath.Dir(videoPath)
+func (d *sidecarDirs) find(videoPath string) (path string, info fs.FileInfo, ok bool) {
+	base := strings.TrimSuffix(filepath.Base(videoPath), filepath.Ext(videoPath))
+	stems := make([]string, len(extraStillSuffixes))
+	for i, suffix := range extraStillSuffixes {
+		stems[i] = base + suffix
+	}
+	return d.findNamed(filepath.Dir(videoPath), stems)
+}
+
+// findNamed is find for the first of stems, names without extension, that dir
+// holds an image of.
+func (d *sidecarDirs) findNamed(dir string, stems []string) (path string, info fs.FileInfo, ok bool) {
 	names, ok := d.imageNames(dir)
 	if !ok {
 		return "", nil, false
 	}
-	base := strings.TrimSuffix(filepath.Base(videoPath), filepath.Ext(videoPath))
-	for _, suffix := range extraStillSuffixes {
+	for _, stem := range stems {
 		for _, ext := range extraStillExtensions {
-			exact := base + suffix + ext
+			exact := stem + ext
 			for _, name := range exactFirst(names[strings.ToLower(exact)], exact) {
 				candidate := filepath.Join(dir, name)
-				info, checked := usableExtraStill(candidate)
+				info, checked := usableSidecarImage(candidate)
 				if !checked {
 					return "", nil, false
 				}
@@ -124,11 +133,11 @@ func exactFirst(spellings []string, exact string) []string {
 	return slices.Concat([]string{exact}, spellings[:i], spellings[i+1:])
 }
 
-// usableExtraStill returns path's info when it can serve as an extra's
-// image, or nil when it cannot: symlinks, empty files and files over
-// maxExtraStillBytes are skipped, as for other sidecar artwork. checked is
-// false when path could not be inspected.
-func usableExtraStill(path string) (info fs.FileInfo, checked bool) {
+// usableSidecarImage returns path's info when it can serve as artwork, or nil
+// when it cannot: symlinks, empty files and files over maxExtraStillBytes are
+// skipped, as for other sidecar artwork. checked is false when path could not
+// be inspected.
+func usableSidecarImage(path string) (info fs.FileInfo, checked bool) {
 	info, err := fspath.Lstat(path)
 	if err != nil {
 		return nil, errors.Is(err, fs.ErrNotExist)
@@ -154,7 +163,7 @@ func extraStillSource(path string, info fs.FileInfo) string {
 // failures, including a folder that cannot be read, leave the stored image
 // alone; they are logged and retried on the next scan, and never fail the
 // extra itself.
-func (s *Scanner) syncExtraStill(ctx context.Context, extraID, videoPath, current string, dirs *extraStillDirs) {
+func (s *Scanner) syncExtraStill(ctx context.Context, extraID, videoPath, current string, dirs *sidecarDirs) {
 	if s.imageCacher == nil {
 		return
 	}
@@ -175,7 +184,7 @@ func (s *Scanner) syncExtraStill(ctx context.Context, extraID, videoPath, curren
 	}
 	stored, thumbhash, err := s.cacheExtraStill(ctx, extraID, path, info)
 	switch {
-	case errors.Is(err, errUndecodableExtraStill):
+	case errors.Is(err, errUndecodableImage):
 		slog.WarnContext(ctx, "scanner: extra image cannot be decoded; skipped until it changes", "component", "scanner", "path", path, "error", err)
 		s.setExtraStill(ctx, extraID, path, "", source, "")
 	case err != nil:
@@ -191,11 +200,19 @@ func (s *Scanner) setExtraStill(ctx context.Context, extraID, logPath, stored, s
 	}
 }
 
-// cacheExtraStill reads the sidecar at path, which find inspected as info,
-// and stores it as the extra's card image. The read stays inside the
-// sidecar's folder, and only the exact regular file find inspected is read,
-// so an image swapped for a symlink or another file in between is refused.
+// cacheExtraStill stores the sidecar at path, which find inspected as info, as
+// the extra's card image.
 func (s *Scanner) cacheExtraStill(ctx context.Context, extraID, path string, info fs.FileInfo) (string, string, error) {
+	return cacheSidecarImage(path, info, func(data []byte) (string, string, error) {
+		return s.imageCacher.CacheExtraStill(ctx, data, extraID)
+	})
+}
+
+// cacheSidecarImage reads the image at path, which find inspected as info, and
+// hands it to store. The read stays inside the sidecar's folder, and only the
+// exact regular file find inspected is read, so an image swapped for a symlink
+// or another file in between is refused.
+func cacheSidecarImage(path string, info fs.FileInfo, store func(data []byte) (storedPath, thumbhash string, err error)) (string, string, error) {
 	file, err := os.OpenInRoot(fspath.Decode(filepath.Dir(path)), fspath.Decode(filepath.Base(path)))
 	if err != nil {
 		return "", "", err
@@ -206,19 +223,19 @@ func (s *Scanner) cacheExtraStill(ctx context.Context, extraID, path string, inf
 		return "", "", err
 	}
 	if !fspath.SameFile(info, stat) || !stat.Mode().IsRegular() {
-		return "", "", fmt.Errorf("extra image changed while being read: %s", path)
+		return "", "", fmt.Errorf("image changed while being read: %s", path)
 	}
 	data, err := io.ReadAll(io.LimitReader(file, maxExtraStillBytes+1))
 	if err != nil {
 		return "", "", err
 	}
 	if len(data) == 0 || len(data) > maxExtraStillBytes {
-		return "", "", fmt.Errorf("extra image is empty or over %d bytes", maxExtraStillBytes)
+		return "", "", fmt.Errorf("image is empty or over %d bytes", maxExtraStillBytes)
 	}
-	stored, thumbhash, err := s.imageCacher.CacheExtraStill(ctx, data, extraID)
+	stored, thumbhash, err := store(data)
 	// The same test a collection artwork upload uses for bad input.
 	if err != nil && imageutil.SourceUnusable(err, data) {
-		return "", "", fmt.Errorf("%w: %w", errUndecodableExtraStill, err)
+		return "", "", fmt.Errorf("%w: %w", errUndecodableImage, err)
 	}
 	return stored, thumbhash, err
 }

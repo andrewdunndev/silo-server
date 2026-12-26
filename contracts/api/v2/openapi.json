@@ -37705,7 +37705,7 @@
             "type": "string"
           },
           "picture_url": {
-            "description": "Presigned, short-lived. The poster of the first title below; absent when it has none",
+            "description": "Presigned, short-lived. The picture the folder holds, else the poster of the first title below; absent when there is neither",
             "format": "uri-reference",
             "type": "string"
           }

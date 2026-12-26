@@ -32365,7 +32365,7 @@ export interface components {
       picture_thumbhash?: string;
       /**
        * Format: uri-reference
-       * @description Presigned, short-lived. The poster of the first title below; absent when it has none
+       * @description Presigned, short-lived. The picture the folder holds, else the poster of the first title below; absent when there is neither
        */
       picture_url?: string;
     };

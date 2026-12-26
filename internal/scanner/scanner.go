@@ -137,6 +137,7 @@ type scannerImageCacher interface {
 	audiobookCoverCacher
 	ebookCoverCacher
 	extraStillCacher
+	folderPictureCacher
 }
 
 type Scanner struct {
@@ -357,6 +358,7 @@ func (s *Scanner) ScanFolder(ctx context.Context, folder *models.MediaFolder) (*
 	watchCtx = context.WithValue(watchCtx, walkListingsKey{}, newWalkListings())
 	result, err := s.scanPaths(watchCtx, folder, folder.Paths, folder.Paths, true)
 	if err == nil && result != nil && !result.EmptyRootGuarded {
+		s.syncFolderPictures(watchCtx, folder, "", result)
 		err = s.scanOptionalThemeSongs(watchCtx, folder, "", false, result.UnreachableRoots)
 	}
 	return result, err
@@ -433,6 +435,7 @@ func (s *Scanner) ScanSubtree(ctx context.Context, folder *models.MediaFolder, s
 	watchCtx = context.WithValue(watchCtx, walkListingsKey{}, newWalkListings())
 	result, err := s.scanPaths(watchCtx, folder, []string{cleanSubtree}, []string{cleanSubtree}, false)
 	if err == nil && result != nil && !result.EmptyRootGuarded {
+		s.syncFolderPictures(watchCtx, folder, cleanSubtree, result)
 		err = s.scanOptionalThemeSongs(watchCtx, folder, cleanSubtree, false, nil)
 	}
 	return result, err
@@ -1254,6 +1257,7 @@ func (s *Scanner) scanPaths(
 	if len(walkFailures) > 0 {
 		protectedRoots = append(append([]string(nil), protectedRoots...), walkFailures...)
 	}
+	result.unverifiedPaths = protectedRoots
 	pruneUnseen := len(walkFailures) == 0 && !anyPathWithinRoots(protectedRoots, reconcileRoots)
 
 	allowEmptyCleanup := false
@@ -1819,6 +1823,7 @@ func (s *Scanner) scanFolderByRoots(
 		suspectRoots = removePath(suspectRoots, protectedRoot)
 	}
 	result.UnreachableRoots = unreachableRoots
+	result.unverifiedPaths = unreachableRoots
 	allRootsUnreachable := len(unreachableRoots) > 0 && len(unreachableRoots) == len(configuredRoots)
 	if !seenAnyFiles && totalExisting > 0 && !allRootsUnreachable {
 		var err error
@@ -1915,6 +1920,7 @@ func (s *Scanner) scanFolderByRoots(
 	for _, unreadable := range unreadablePaths {
 		protectedScanRoots = appendUniquePath(protectedScanRoots, unreadable)
 	}
+	result.unverifiedPaths = protectedScanRoots
 	// Without the lock for the whole walk, a scoped scan may have skipped
 	// the sighting of a file restored meanwhile. Leave cleanup to the next scan.
 	if err := s.checkFullScanInventory(ctx, inventory); err != nil {

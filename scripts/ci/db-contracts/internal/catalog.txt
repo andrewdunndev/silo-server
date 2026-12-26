@@ -10,6 +10,9 @@
 # A folder or video is skipped or repeated while someone pages through a folder
 # and a scan adds files.
 ./internal/catalog TestFolderPagesAreStableDB
+# A viewer with a limit on titles sees a folder's own picture, which can be the
+# poster of a title hidden from them.
+./internal/catalog TestFolderPictureOnlyWithoutTitleLimitsDB
 # A library with several roots shows a folder twice, or files under a root that
 # was taken out of the library.
 ./internal/catalog TestFolderRootsMergeDB

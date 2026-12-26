@@ -11,6 +11,16 @@
         "id": "f_RXhhbXBsZSBBcnRpc3QvTGl2ZQ",
         "name": "Live",
         "file_count": 12,
+        "picture_url": "https://images.example/live",
+        "picture_thumbhash": "own"
+      }
+    },
+    {
+      "kind": "folder",
+      "folder": {
+        "id": "f_RXhhbXBsZSBBcnRpc3QvU3R1ZGlv",
+        "name": "Studio",
+        "file_count": 3,
         "picture_url": "https://images.example/poster"
       }
     },

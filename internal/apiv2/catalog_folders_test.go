@@ -15,12 +15,14 @@ type fakeCatalogFolders struct{}
 func (fakeCatalogFolders) LibraryFolder(context.Context, handlers.ItemViewer, int, string, *catalogpkg.LibraryFolderPosition, int) (handlers.LibraryFolderView, error) {
 	return handlers.LibraryFolderView{
 		Entries: []catalogpkg.LibraryFolderEntry{
-			{Kind: "folder", Name: "Live", Path: "Example Artist/Live", ContentID: "local-1", FileCount: 12},
+			{Kind: "folder", Name: "Live", Path: "Example Artist/Live", ContentID: "local-1", FileCount: 12, PicturePath: "local/folders/live", PictureThumbhash: "own"},
+			{Kind: "folder", Name: "Studio", Path: "Example Artist/Studio", ContentID: "local-1", FileCount: 3},
 			{Kind: "title", Name: "02 - Second Set", ContentID: "local-2", FileCount: 2},
 			{Kind: "file", Name: "03 - Encore", ContentID: "local-4", FileID: 120, DurationSeconds: 540},
 			{Kind: "extra", ContentID: "local-3"},
 		},
-		Next: &catalogpkg.LibraryFolderPosition{Name: "Backstage", Tie: "extra:local-3"},
+		Pictures: map[string]string{"local/folders/live": "https://images.example/live"},
+		Next:     &catalogpkg.LibraryFolderPosition{Name: "Backstage", Tie: "extra:local-3"},
 		Cards: map[string]handlers.CollectionItemView{
 			"local-1": {ContentID: "local-1", PosterURL: "https://images.example/poster"},
 			"local-2": {ContentID: "local-2", PlayContentID: "local-2", Type: "movie", Title: "Second Set", Status: "unmatched"},

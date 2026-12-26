@@ -703,7 +703,7 @@ func (s *Scanner) processExtraFiles(
 
 	batchByLookupDir := extraPathsByLookupDir(extras)
 
-	stillDirs := newExtraStillDirs(sidecars)
+	stillDirs := newSidecarDirs(sidecars)
 	for _, candidate := range extras {
 		if ctx.Err() != nil {
 			return stats

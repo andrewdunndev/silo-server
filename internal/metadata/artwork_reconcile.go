@@ -380,6 +380,9 @@ func artworkSweepSurfaces() []artworkSweepSurface {
 		// provider: clearing the source too makes the next scan copy the
 		// sidecar again, or the extra stills task take the frame again.
 		{name: "extra stills", table: "media_extras", keyCols: []artworkSweepKey{textSweepKey("content_id")}, pathCol: "still_path", clearSet: `still_path = '', still_source = '', still_thumbhash = '', still_retry_after = NULL, updated_at = NOW()`},
+		// Folder pictures are sidecars too: without its source, the next scan
+		// copies the picture again.
+		{name: "folder pictures", table: "library_folder_pictures", keyCols: []artworkSweepKey{int64SweepKey("media_folder_id"), textSweepKey("folder_path")}, pathCol: "picture_path", clearSet: `picture_path = '', picture_source = '', picture_thumbhash = ''`},
 		{name: "person photos", table: peopleTable, keyCols: []artworkSweepKey{int64SweepKey("id")}, pathCol: "photo_path", sourceCol: "photo_source_path", clearSet: plainClear("photo_path")},
 		// Movie box set artwork; a reset row is served from TMDB until the box
 		// set sync caches it again.

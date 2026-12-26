@@ -44,7 +44,7 @@ type CatalogFolderRef struct {
 type CatalogFolderCard struct {
 	CatalogFolderRef
 	FileCount        int    `json:"file_count" doc:"Video files at any depth below the folder that the viewer can see" example:"12"`
-	PictureURL       string `json:"picture_url,omitempty" format:"uri-reference" doc:"Presigned, short-lived. The poster of the first title below; absent when it has none"`
+	PictureURL       string `json:"picture_url,omitempty" format:"uri-reference" doc:"Presigned, short-lived. The picture the folder holds, else the poster of the first title below; absent when there is neither"`
 	PictureThumbhash string `json:"picture_thumbhash,omitempty"`
 }
 
@@ -154,7 +154,9 @@ func (reg *Registry) folderEntries(ctx context.Context, access catalogpkg.Access
 		case catalogpkg.LibraryFolderEntryFolder:
 			entry.Name = ""
 			entry.Folder = &CatalogFolderCard{CatalogFolderRef: folderRefOf(e.Path), FileCount: e.FileCount}
-			if found {
+			if own := view.Pictures[e.PicturePath]; own != "" {
+				entry.Folder.PictureURL, entry.Folder.PictureThumbhash = own, e.PictureThumbhash
+			} else if found {
 				entry.Folder.PictureURL, entry.Folder.PictureThumbhash = card.PosterURL, card.PosterThumbhash
 			}
 		case catalogpkg.LibraryFolderEntryTitle:

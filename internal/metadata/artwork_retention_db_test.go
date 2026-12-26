@@ -162,6 +162,38 @@ func (f *collectionRetentionFixture) requireNotQueued(t *testing.T, path string)
 	}
 }
 
+// TestSharedFolderPictureSurvivesCollectorDB: folders that hold the same picture
+// share its stored copy. The collector must see it in use until the last of them
+// is gone.
+func TestSharedFolderPictureSurvivesCollectorDB(t *testing.T) {
+	f := newCollectionRetentionFixture(t)
+	path := "local/folders/" + f.tag + "/poster/original." + revision(f.tag) + ".webp"
+	inUse := func() bool {
+		t.Helper()
+		referenced, err := referencedArtworkPaths(t.Context(), f.pool, []string{path})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return len(referenced) == 1
+	}
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		if _, err := f.pool.Exec(t.Context(), sql, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	exec(`INSERT INTO library_folder_pictures (media_folder_id, folder_path, picture_path) VALUES ($1, '/a/Jazz', $2), ($1, '/b/Jazz', $2)`, f.library, path)
+	exec(`DELETE FROM library_folder_pictures WHERE media_folder_id = $1 AND folder_path = '/a/Jazz'`, f.library)
+	f.requireQueuedAtRetention(t, path)
+	if !inUse() {
+		t.Error("a picture another folder still shows would be collected")
+	}
+	exec(`DELETE FROM media_folders WHERE id = $1`, f.library)
+	if inUse() {
+		t.Error("the picture of a deleted library is still held")
+	}
+}
+
 func TestDisplacedCatalogArtQueuesAtRetentionDB(t *testing.T) {
 	f := newCollectionRetentionFixture(t)
 	ctx := context.Background()
