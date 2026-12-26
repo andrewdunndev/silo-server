@@ -1860,7 +1860,16 @@ it.each([
     sent: [false],
   },
   { name: "a version switch", party: false, picked: false, switchTo: 99, sent: [undefined, false] },
-])("pins the file of $name", async ({ party, picked, switchTo, sent }) => {
+  // One of several videos under one title: its position would be the title's.
+  {
+    name: "a folder's file, unsaved",
+    party: false,
+    picked: true,
+    unsaved: true,
+    switchTo: null,
+    sent: [false],
+  },
+])("pins the file of $name", async ({ party, picked, unsaved, switchTo, sent }) => {
   const server = recordingServer();
   const { result, unmount } = renderHook(
     () =>
@@ -1880,6 +1889,9 @@ it.each([
         !party,
         "always",
         picked,
+        undefined,
+        undefined,
+        unsaved ? "client" : undefined,
       ),
     { wrapper },
   );
@@ -1888,6 +1900,9 @@ it.each([
   await waitFor(() => expect(server.bodiesTo("/playback/start")).toHaveLength(sent.length));
   expect(server.bodiesTo("/playback/start").map((body) => body.allow_alternate_versions)).toEqual(
     sent,
+  );
+  expect(server.bodiesTo("/playback/start")[0]!.progress_persistence).toBe(
+    unsaved ? "client" : undefined,
   );
   unmount();
 });

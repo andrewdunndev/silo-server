@@ -54,6 +54,7 @@ export function libraryFromV2(library: LibraryV2): Library {
     box_sets_enabled: library.box_sets_enabled,
     box_set_min_movies: library.box_set_min_movies,
     box_sets_in_search: library.box_sets_in_search,
+    folders_enabled: library.folders_enabled,
     trailer_kinds: library.trailer_kinds,
     realtime_monitoring: library.realtime_monitoring,
     episode_order_provider: library.episode_order_provider,
@@ -98,6 +99,7 @@ export function libraryCreateToV2(body: CreateLibraryRequest): V2Body<"POST /api
     ...(body.box_sets_in_search === undefined
       ? {}
       : { box_sets_in_search: body.box_sets_in_search }),
+    ...(body.folders_enabled === undefined ? {} : { folders_enabled: body.folders_enabled }),
     ...(body.trailer_kinds === undefined ? {} : { trailer_kinds: body.trailer_kinds }),
     ...(body.realtime_monitoring === undefined
       ? {}

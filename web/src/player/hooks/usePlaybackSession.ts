@@ -49,6 +49,7 @@ import {
   type DecisionResponseV3,
   type FailureV3,
   type PlanV3,
+  type ProgressPersistenceV3,
   type RouteEventNameV3,
   type SubtitleInventoryItemV3,
 } from "../protocol-v3";
@@ -600,6 +601,7 @@ export function usePlaybackSession(
   /** Current network tier (`unmetered`, `metered`, `low_data`) for mid-session cap replans. */
   networkTier?: PlaybackNetworkTier,
   partyPreparation?: { room_id: string; transition_id: string },
+  progressPersistence?: ProgressPersistenceV3,
 ): UsePlaybackSessionResult {
   const config = usePlayerConfig();
   const probe = useCodecDetection();
@@ -1165,6 +1167,7 @@ export function usePlaybackSession(
         allowAlternateVersions: allowAlternateVersions && !versionPinnedRef.current,
         position,
         forceStartPosition,
+        progressPersistence,
         explicitAudioTrackIndex: audioTrackIndex,
         subtitleTrackIndex,
         bandwidthEstimateKbps,
@@ -1185,6 +1188,7 @@ export function usePlaybackSession(
     [
       allowAlternateVersions,
       partyPreparation,
+      progressPersistence,
       clientCapabilities,
       clientPlaybackContext,
       config,

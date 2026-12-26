@@ -558,6 +558,20 @@ export function MetadataFields({ form }: { form: LibraryFormController }) {
       {form.library && <LibraryTranslatePanel libraryId={form.library.id} />}
       {form.library && form.settingSupport.episodeOrder && <EpisodeOrderField form={form} />}
       {form.settingSupport.boxSets && <BoxSetFields form={form} />}
+      {form.settingSupport.folders && (
+        <SettingCard
+          htmlFor="folders-enabled"
+          title={t("web.admin.common.libraryEditor.folderBrowsing.title")}
+          description={t("web.admin.common.libraryEditor.folderBrowsing.description")}
+        >
+          <Switch
+            id="folders-enabled"
+            className={SWITCH_TOUCH_TARGET}
+            checked={form.foldersEnabled}
+            onCheckedChange={form.setFoldersEnabled}
+          />
+        </SettingCard>
+      )}
       {form.settingSupport.trailers && (
         <div className="space-y-1.5">
           <Label>{t("web.admin.common.libraryEditor.metadata.trailerKinds")}</Label>

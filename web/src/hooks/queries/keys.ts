@@ -75,6 +75,8 @@ export const catalogKeys = {
     ["catalog", "count", params] as const,
   itemDetail: (id: string, libraryId?: number) =>
     ["catalog", "items", id, "detail", libraryId ?? "default"] as const,
+  folders: (libraryId: number, folderId?: string) =>
+    ["catalog", "folders", libraryId, folderId ?? ""] as const,
   itemVersions: (id: string) => ["catalog", "items", id, "versions"] as const,
   audiobookGroups: (libraryId: number, groupBy: string, sort: string, search: string) =>
     ["catalog", "audiobookGroups", libraryId, groupBy, sort, search] as const,

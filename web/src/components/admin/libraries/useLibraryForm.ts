@@ -207,6 +207,8 @@ export function useLibraryForm({
   const [boxSetsEnabled, setBoxSetsEnabled] = useState(savedBoxSets);
   const [boxSetMinMovies, setBoxSetMinMovies] = useState(savedBoxSetMinMovies);
   const [boxSetsInSearch, setBoxSetsInSearch] = useState(savedBoxSetsInSearch);
+  const savedFolders = library?.folders_enabled ?? false;
+  const [foldersEnabled, setFoldersEnabled] = useState(savedFolders);
   // A new library follows its type's default until the switch is set:
   // detection is on for series and mixed libraries and off for movies.
   const [introDetectionChoice, setIntroDetectionEnabled] = useState<boolean | null>(
@@ -389,6 +391,10 @@ export function useLibraryForm({
     if (boxSets && boxSetsInSearch !== savedBoxSetsInSearch) {
       body.box_sets_in_search = boxSetsInSearch;
     }
+    const folders = settingSupport.folders && foldersEnabled;
+    if (folders !== savedFolders) {
+      body.folders_enabled = folders;
+    }
 
     // Update only, and only when it changes: a change renumbers the library.
     if (
@@ -460,6 +466,8 @@ export function useLibraryForm({
     setBoxSetMinMovies,
     boxSetsInSearch,
     setBoxSetsInSearch,
+    foldersEnabled,
+    setFoldersEnabled,
     introDetectionEnabled,
     setIntroDetectionEnabled,
     trailerKinds,

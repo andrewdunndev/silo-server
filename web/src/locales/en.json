@@ -27228,6 +27228,18 @@
       "value": "Add at least one folder to scan."
     }
   ],
+  "web.admin.common.libraryEditor.folderBrowsing.description": [
+    {
+      "type": 0,
+      "value": "Shows folder names, and the file names of videos that have no match, share a title or have no page of their own, to everyone who can see them."
+    }
+  ],
+  "web.admin.common.libraryEditor.folderBrowsing.title": [
+    {
+      "type": 0,
+      "value": "Browse by folder"
+    }
+  ],
   "web.admin.common.libraryEditor.folders.addPath": [
     {
       "type": 0,
@@ -138173,6 +138185,50 @@
       "value": "This library is empty"
     }
   ],
+  "web.library.folders.fileCount": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " file"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " files"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
+  "web.library.folders.trail": [
+    {
+      "type": 0,
+      "value": "Folder path"
+    }
+  ],
+  "web.library.folders.unavailable": [
+    {
+      "type": 0,
+      "value": "This folder is no longer available."
+    }
+  ],
   "web.library.header.collectionsTab": [
     {
       "type": 0,
@@ -138183,6 +138239,12 @@
     {
       "type": 0,
       "value": "Library"
+    }
+  ],
+  "web.library.header.foldersTab": [
+    {
+      "type": 0,
+      "value": "Folders"
     }
   ],
   "web.library.header.homeTab": [

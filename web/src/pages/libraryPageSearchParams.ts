@@ -12,7 +12,7 @@ import {
   type QuerySortRelevanceScope,
 } from "@/lib/querySortOptions";
 
-export type LibraryPageTab = "recommended" | "library" | "collections";
+export type LibraryPageTab = "recommended" | "library" | "collections" | "folders";
 // "series" | "episode" are the series-library browse modes; "books" |
 // "series" | "authors" | "narrators" are the audiobook-library browse axes
 // ("series" is shared — its meaning follows the library type).
@@ -33,6 +33,8 @@ export interface LibraryPageState {
   activeTab: LibraryPageTab;
   browseType: LibraryBrowseType;
   queryDefinition: QueryDefinition;
+  /** The folder open in the Folders tab; absent at the top level. */
+  folderId?: string;
 }
 
 const GROUP_MATCH_PATTERN = /^groups\[(\d+)\]\[match\]$/;
@@ -41,6 +43,7 @@ const GROUP_RULE_VALUE_PATTERN = /^groups\[(\d+)\]\[rules\]\[(\d+)\]\[value\]\[(
 
 const LIBRARY_QUERY_KEYS = new Set([
   "tab",
+  "folder",
   "type",
   "sort",
   "order",
@@ -289,13 +292,13 @@ function buildLegacyImplicitGroups(
 export function parseLibraryPageState(
   searchParams: URLSearchParams,
   libraryType: string,
+  foldersEnabled = false,
 ): LibraryPageState {
+  const tab = searchParams.get("tab");
   const activeTab: LibraryPageTab =
-    searchParams.get("tab") === "library"
-      ? "library"
-      : searchParams.get("tab") === "collections"
-        ? "collections"
-        : "recommended";
+    tab === "library" || tab === "collections" || (tab === "folders" && foldersEnabled)
+      ? tab
+      : "recommended";
 
   const browseType =
     libraryType === "series"
@@ -309,6 +312,7 @@ export function parseLibraryPageState(
       activeTab,
       browseType,
       queryDefinition: defaultQueryDefinition,
+      folderId: activeTab === "folders" ? readString(searchParams.get("folder")) : undefined,
     };
   }
 
@@ -384,14 +388,16 @@ function deleteLibraryQueryParams(nextSearchParams: URLSearchParams) {
   }
 }
 
+/** The search to remember for the library. The open folder is left out: it can be gone next time. */
 export function serializeLibraryPageSearchParams(searchParams: URLSearchParams): string {
   const librarySearchParams = new URLSearchParams(searchParams);
   for (const key of Array.from(librarySearchParams.keys())) {
     if (
-      !LIBRARY_QUERY_KEYS.has(key) &&
-      !GROUP_MATCH_PATTERN.test(key) &&
-      !GROUP_RULE_PATTERN.test(key) &&
-      !GROUP_RULE_VALUE_PATTERN.test(key)
+      key === "folder" ||
+      (!LIBRARY_QUERY_KEYS.has(key) &&
+        !GROUP_MATCH_PATTERN.test(key) &&
+        !GROUP_RULE_PATTERN.test(key) &&
+        !GROUP_RULE_VALUE_PATTERN.test(key))
     ) {
       librarySearchParams.delete(key);
     }
@@ -421,8 +427,11 @@ export function updateLibraryPageSearchParams(
   deleteLibraryQueryParams(nextSearchParams);
 
   if (state.activeTab !== "library") {
-    if (state.activeTab === "collections") {
-      nextSearchParams.set("tab", "collections");
+    if (state.activeTab !== "recommended") {
+      nextSearchParams.set("tab", state.activeTab);
+    }
+    if (state.activeTab === "folders" && state.folderId) {
+      nextSearchParams.set("folder", state.folderId);
     }
     return nextSearchParams;
   }

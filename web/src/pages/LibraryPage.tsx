@@ -15,6 +15,7 @@ import { useT } from "@/i18n";
 import LibraryRecommended from "./LibraryRecommended";
 import LibraryBrowse from "./LibraryBrowse";
 import LibraryCollections from "./LibraryCollections";
+import LibraryFolders from "./LibraryFolders";
 import {
   libraryPageStateWriteRetryDelay,
   useLibraryPageStatePreference,
@@ -27,8 +28,10 @@ import {
   serializeLibraryPageSearchParams,
   updateLibraryPageSearchParams,
   type LibraryBrowseType,
+  type LibraryPageTab,
 } from "./libraryPageSearchParams";
 
+const TABS_WITH_FOLDERS = ["recommended", "library", "collections", "folders"] as const;
 const LIBRARY_SAVE_RETRY_DELAYS_MS = [2_000, 5_000] as const;
 
 interface LibrarySaveRetry {
@@ -108,9 +111,11 @@ export default function LibraryPage() {
     libraryPageStateLoading &&
     (!hasLibraryPageSearchParams(searchParams) || hasInheritedHydratedSearch);
   const searchParamsKey = searchParams.toString();
-  const { activeTab, browseType, queryDefinition } = useMemo(
-    () => parseLibraryPageState(new URLSearchParams(searchParamsKey), libraryType),
-    [libraryType, searchParamsKey],
+  // Until the library list lands, the URL is taken at its word.
+  const foldersEnabled = !library || library.folders_enabled === true;
+  const { activeTab, browseType, queryDefinition, folderId } = useMemo(
+    () => parseLibraryPageState(new URLSearchParams(searchParamsKey), libraryType, foldersEnabled),
+    [foldersEnabled, libraryType, searchParamsKey],
   );
 
   // The Recommended tab's layout read starts here, beside the library-list and
@@ -217,7 +222,7 @@ export default function LibraryPage() {
 
     const normalizedSearchParams = updateLibraryPageSearchParams(
       searchParams,
-      { activeTab, browseType, queryDefinition },
+      { activeTab, browseType, queryDefinition, folderId },
       libraryType,
     );
 
@@ -227,6 +232,7 @@ export default function LibraryPage() {
   }, [
     activeTab,
     browseType,
+    folderId,
     id,
     libraryPageStateKey,
     queryDefinition,
@@ -250,7 +256,7 @@ export default function LibraryPage() {
 
     const normalizedSearchParams = updateLibraryPageSearchParams(
       searchParams,
-      { activeTab, browseType, queryDefinition },
+      { activeTab, browseType, queryDefinition, folderId },
       libraryType,
     );
     if (normalizedSearchParams.toString() !== searchParams.toString()) {
@@ -360,6 +366,7 @@ export default function LibraryPage() {
   }, [
     activeTab,
     browseType,
+    folderId,
     id,
     libraryPageStateLoading,
     libraryPageStateKey,
@@ -377,8 +384,7 @@ export default function LibraryPage() {
     const nextSearchParams = updateLibraryPageSearchParams(
       searchParams,
       {
-        activeTab:
-          value === "library" ? "library" : value === "collections" ? "collections" : "recommended",
+        activeTab: value as LibraryPageTab,
         browseType,
         queryDefinition,
       },
@@ -467,6 +473,7 @@ export default function LibraryPage() {
           libraryType={libraryType}
           overlay={useOverlay}
           activeTab={activeTab}
+          availableTabs={foldersEnabled ? TABS_WITH_FOLDERS : undefined}
           onShuffle={
             isShuffleLibraryType(libraryType)
               ? () => startShuffle({ kind: "library", id: String(library.id) })
@@ -496,6 +503,11 @@ export default function LibraryPage() {
         <TabsContent value="collections" className="mt-0">
           <div className="px-4 py-4 sm:px-6 sm:py-6 lg:px-10 xl:px-12">
             <LibraryCollections libraryId={id} />
+          </div>
+        </TabsContent>
+        <TabsContent value="folders" className="mt-0">
+          <div className="px-4 py-4 sm:px-6 sm:py-6 lg:px-10 xl:px-12">
+            <LibraryFolders libraryId={id} libraryName={library.name} folderId={folderId} />
           </div>
         </TabsContent>
       </Tabs>

@@ -32,6 +32,12 @@ export interface WatchRouteRequest {
   prePlaySubtitleSelection?: PrePlaySubtitleSelection | null;
   /** The viewer chose fileId, so Auto must not swap in another version. */
   versionPicked?: boolean;
+  /**
+   * The name of a video its title's page cannot tell apart (a file tile of a
+   * library folder). fileId then plays alone, from the start, and nothing is
+   * saved: a position would be the whole title's.
+   */
+  fileTitle?: string;
   returnHref?: string;
   requestKey: string;
 }
@@ -49,6 +55,8 @@ export interface WatchPlaybackStartInput {
   prePlaySubtitleMode?: "auto" | "off" | "explicit";
   prePlaySubtitleSelection?: PrePlaySubtitleSelection | null;
   versionPicked?: boolean;
+  /** See WatchRouteRequest.fileTitle: fileId plays alone, from the start, and nothing is saved. */
+  fileTitle?: string;
   returnHref?: string;
 }
 
@@ -71,6 +79,7 @@ function buildWatchRouteRequestKey(
   prePlaySubtitleMode: "auto" | "off" | "explicit" | undefined,
   prePlaySubtitleSelection: PrePlaySubtitleSelection | null | undefined,
   versionPicked: boolean,
+  fileTitle: string | undefined,
 ): string {
   return JSON.stringify([
     contentId,
@@ -84,6 +93,7 @@ function buildWatchRouteRequestKey(
     prePlaySubtitleMode ?? null,
     prePlaySubtitleSelection ?? null,
     versionPicked,
+    fileTitle ?? null,
   ]);
 }
 
@@ -94,12 +104,13 @@ export function createWatchRouteRequest({
   roomId,
   roomToken,
   shuffleId,
-  restart = false,
+  fileTitle,
+  restart = fileTitle !== undefined,
   startNextPart,
   audioTrackIndex,
   prePlaySubtitleMode,
   prePlaySubtitleSelection,
-  versionPicked = false,
+  versionPicked = fileTitle !== undefined,
   returnHref,
 }: WatchPlaybackStartInput): WatchRouteRequest {
   return {
@@ -115,6 +126,7 @@ export function createWatchRouteRequest({
     prePlaySubtitleMode,
     prePlaySubtitleSelection,
     versionPicked,
+    fileTitle,
     returnHref,
     requestKey: buildWatchRouteRequestKey(
       contentId,
@@ -128,6 +140,7 @@ export function createWatchRouteRequest({
       prePlaySubtitleMode,
       prePlaySubtitleSelection,
       versionPicked,
+      fileTitle,
     ),
   };
 }
@@ -143,7 +156,8 @@ export function buildWatchRouteRequest(
     roomId: searchParams.get("room_id") ?? undefined,
     roomToken: searchParams.get("room_token") ?? undefined,
     shuffleId: searchParams.get("shuffle") ?? undefined,
-    restart: searchParams.get("restart") === "1",
+    fileTitle: searchParams.get("file_title") ?? undefined,
+    restart: searchParams.get("restart") === "1" || undefined,
   });
 }
 
@@ -158,7 +172,8 @@ export function buildWatchHref(request: WatchRouteRequest): string {
   if (request.roomId) searchParams.set("room_id", request.roomId);
   if (request.roomToken) searchParams.set("room_token", request.roomToken);
   if (request.shuffleId) searchParams.set("shuffle", request.shuffleId);
-  if (request.restart) searchParams.set("restart", "1");
+  if (request.fileTitle !== undefined) searchParams.set("file_title", request.fileTitle);
+  else if (request.restart) searchParams.set("restart", "1");
   const query = searchParams.toString();
 
   return `/watch/${request.contentId}${query ? `?${query}` : ""}`;
@@ -176,6 +191,23 @@ export function parseWatchHref(href: string): WatchRouteRequest | null {
   } catch {
     return null;
   }
+}
+
+/** What the player gets of a title's detail for `request`: all of it, or its one file under its own name. */
+export function watchDetailForRequest(
+  item: WatchDetail,
+  { fileId, fileTitle }: WatchRouteRequest,
+): WatchDetail {
+  if (fileTitle === undefined) return item;
+  return {
+    ...item,
+    title: fileTitle,
+    series_id: undefined,
+    series_title: undefined,
+    versions: item.versions.filter((version) => version.file_id === fileId),
+    playback_variants: undefined,
+    user_data: undefined,
+  };
 }
 
 type DerivedWatchPageProps = Omit<
@@ -464,6 +496,7 @@ export function buildWatchPageProps({
     fileId,
     detailFileId: request.fileId,
     versionPicked: request.versionPicked,
+    progressPersistence: request.fileTitle === undefined ? undefined : "client",
     libraryId: request.libraryId,
     versions: item.versions,
     playbackVariants: item.playback_variants ?? [],

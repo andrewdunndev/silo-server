@@ -28748,6 +28748,18 @@
       "value": "\u200F\u202EAdd at least one folder to scan.\u202C"
     }
   ],
+  "web.admin.common.libraryEditor.folderBrowsing.description": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EShows folder names, and the file names of videos that have no match, share a title or have no page of their own, to everyone who can see them.\u202C"
+    }
+  ],
+  "web.admin.common.libraryEditor.folderBrowsing.title": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EBrowse by folder\u202C"
+    }
+  ],
   "web.admin.common.libraryEditor.folders.addPath": [
     {
       "type": 0,
@@ -145089,6 +145101,58 @@
       "value": "\u200F\u202EThis library is empty\u202C"
     }
   ],
+  "web.library.folders.fileCount": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 0,
+              "value": "\u200F"
+            },
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": "\u202E file\u202C"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 0,
+              "value": "\u200F"
+            },
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": "\u202E files\u202C"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
+  "web.library.folders.trail": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EFolder path\u202C"
+    }
+  ],
+  "web.library.folders.unavailable": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EThis folder is no longer available.\u202C"
+    }
+  ],
   "web.library.header.collectionsTab": [
     {
       "type": 0,
@@ -145099,6 +145163,12 @@
     {
       "type": 0,
       "value": "\u200F\u202ELibrary\u202C"
+    }
+  ],
+  "web.library.header.foldersTab": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EFolders\u202C"
     }
   ],
   "web.library.header.homeTab": [

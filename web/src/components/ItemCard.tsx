@@ -21,6 +21,7 @@ import { formatOutOfTen, formatPercent } from "@/components/ratings/ratings";
 import { buildItemHref } from "@/lib/mediaNavigation";
 import { joinList } from "@/lib/appLocale";
 import CardPlayOverlay from "@/components/CardPlayOverlay";
+import { ClampedText } from "@/components/ClampedText";
 import WatchProgressBar from "@/components/WatchProgressBar";
 import type { CardQuickActionMode } from "@/lib/cardQuickActions";
 
@@ -248,6 +249,7 @@ export default memo(function ItemCard({
   overlayPrefs,
   quickActionMode = "none",
   narrowPosterActions = false,
+  wrapTitle = false,
   selectionMode = false,
   selected = false,
   onToggleSelect,
@@ -258,6 +260,8 @@ export default memo(function ItemCard({
   overlayPrefs?: CardOverlayPrefs | null;
   quickActionMode?: CardQuickActionMode;
   narrowPosterActions?: boolean;
+  /** Gives the title two lines, for one that is a file name. */
+  wrapTitle?: boolean;
   selectionMode?: boolean;
   selected?: boolean;
   onToggleSelect?: (item: BrowseItem) => void;
@@ -417,7 +421,17 @@ export default memo(function ItemCard({
           dir="auto"
           className={MEDIA_CARD_TITLE_CLASS}
         >
-          {displayTitle}
+          {wrapTitle ? (
+            <ClampedText
+              as="span"
+              kind="name"
+              text={displayTitle}
+              title={displayTitle}
+              className="line-clamp-2 wrap-anywhere whitespace-normal"
+            />
+          ) : (
+            displayTitle
+          )}
         </ViewTransitionLink>
         {authorLine ? (
           <ViewTransitionLink

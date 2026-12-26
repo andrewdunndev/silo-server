@@ -3335,6 +3335,8 @@ export interface Library {
   box_set_min_movies?: number;
   /** List matching box sets in search. */
   box_sets_in_search?: boolean;
+  /** Viewers can browse the library by folder. Absent from servers without it. */
+  folders_enabled?: boolean;
   /** Allow-list of video kinds fetched during metadata refresh; empty disables. */
   trailer_kinds: string[];
   /**
@@ -3497,6 +3499,8 @@ export interface CreateLibraryRequest {
   box_sets_enabled?: boolean;
   box_set_min_movies?: number;
   box_sets_in_search?: boolean;
+  /** Sent only when it changes, like trickplay_enabled. */
+  folders_enabled?: boolean;
   trailer_kinds?: string[];
   /** Omitted on create means on. */
   realtime_monitoring?: boolean;
@@ -4410,6 +4414,8 @@ export interface UserLibrary {
   poster_url?: string;
   /** The library gathers a TMDB collection's movies into a box set for movie pages and search. */
   box_sets_enabled?: boolean;
+  /** The library page has a Folders tab. */
+  folders_enabled?: boolean;
 }
 
 // Sections

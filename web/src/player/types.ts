@@ -5,6 +5,7 @@
 
 import type { PlaybackNetworkTier } from "./bandwidth-probe";
 import type { BufferingMode } from "./buffering-quality";
+import type { ProgressPersistenceV3 } from "./protocol-v3";
 
 /** Subtitle display mode. */
 export type SubtitleMode = "off" | "auto" | "always";
@@ -322,6 +323,8 @@ export interface WatchPageProps {
   detailFileId?: number;
   /** The viewer chose fileId, so Auto must not swap in another version. */
   versionPicked?: boolean;
+  /** "client": the server saves no progress or history of this playback. */
+  progressPersistence?: ProgressPersistenceV3;
   libraryId?: number;
   versions: PlayerFileVersion[];
   playbackVariants?: PlayerPlaybackVariant[];

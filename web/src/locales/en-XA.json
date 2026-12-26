@@ -29620,6 +29620,18 @@
       "value": "⟦Åđđ åţ ļéåšţ öñé ƒöļđéŕ ţö šçåñ.~~~~~~~~~~~~~⟧"
     }
   ],
+  "web.admin.common.libraryEditor.folderBrowsing.description": [
+    {
+      "type": 0,
+      "value": "⟦Šĥöŵš ƒöļđéŕ ñåɱéš, åñđ ţĥé ƒîļé ñåɱéš öƒ ṽîđéöš ţĥåţ ĥåṽé ñö ɱåţçĥ, šĥåŕé å ţîţļé öŕ ĥåṽé ñö þåĝé öƒ ţĥéîŕ öŵñ, ţö éṽéŕýöñé ŵĥö çåñ šéé ţĥéɱ.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.admin.common.libraryEditor.folderBrowsing.title": [
+    {
+      "type": 0,
+      "value": "⟦Ɓŕöŵšé ƀý ƒöļđéŕ~~~~~~~⟧"
+    }
+  ],
   "web.admin.common.libraryEditor.folders.addPath": [
     {
       "type": 0,
@@ -150257,6 +150269,58 @@
       "value": "⟦Ţĥîš ļîƀŕåŕý îš éɱþţý~~~~~~~~~⟧"
     }
   ],
+  "web.library.folders.fileCount": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 0,
+              "value": "⟦"
+            },
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " ƒîļé~~⟧"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 0,
+              "value": "⟦"
+            },
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " ƒîļéš~~~⟧"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
+  "web.library.folders.trail": [
+    {
+      "type": 0,
+      "value": "⟦Ƒöļđéŕ þåţĥ~~~~~⟧"
+    }
+  ],
+  "web.library.folders.unavailable": [
+    {
+      "type": 0,
+      "value": "⟦Ţĥîš ƒöļđéŕ îš ñö ļöñĝéŕ åṽåîļåƀļé.~~~~~~~~~~~~~~⟧"
+    }
+  ],
   "web.library.header.collectionsTab": [
     {
       "type": 0,
@@ -150267,6 +150331,12 @@
     {
       "type": 0,
       "value": "⟦Ļîƀŕåŕý~~~⟧"
+    }
+  ],
+  "web.library.header.foldersTab": [
+    {
+      "type": 0,
+      "value": "⟦Ƒöļđéŕš~~~⟧"
     }
   ],
   "web.library.header.homeTab": [

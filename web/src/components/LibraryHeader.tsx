@@ -5,9 +5,7 @@ import { edgeMask, useScrollStrip } from "@/hooks/useScrollStrip";
 import { useT, type MessageKey } from "@/i18n";
 import { hasArabicScript } from "@/lib/direction";
 import { cn } from "@/lib/utils";
-import { isAudiobookLibraryType } from "@/pages/libraryPageSearchParams";
-
-type LibraryTab = "recommended" | "library" | "collections";
+import { isAudiobookLibraryType, type LibraryPageTab } from "@/pages/libraryPageSearchParams";
 
 interface LibraryHeaderProps {
   libraryName: string;
@@ -19,24 +17,25 @@ interface LibraryHeaderProps {
    */
   overlay?: boolean;
   /** The selected tab, kept in view when the tabs scroll sideways. */
-  activeTab: LibraryTab;
-  availableTabs?: readonly LibraryTab[];
+  activeTab: LibraryPageTab;
+  availableTabs?: readonly LibraryPageTab[];
   /** Starts a shuffle of the whole library; omitted where nothing can shuffle. */
   onShuffle?: () => void;
   shuffleDisabled?: boolean;
 }
 
-const DEFAULT_TABS: readonly LibraryTab[] = ["recommended", "library", "collections"];
+const DEFAULT_TABS: readonly LibraryPageTab[] = ["recommended", "library", "collections"];
 
-const TAB_LABELS: Record<LibraryTab, MessageKey> = {
+const TAB_LABELS: Record<LibraryPageTab, MessageKey> = {
   recommended: "web.library.header.recommendedTab",
   library: "web.library.header.libraryTab",
   collections: "web.library.header.collectionsTab",
+  folders: "web.library.header.foldersTab",
 };
 
 // Audiobook libraries open on a resume-first deck rather than a discovery
 // feed, so "Recommended" would mislabel what the tab actually shows.
-const AUDIOBOOK_TAB_LABELS: Record<LibraryTab, MessageKey> = {
+const AUDIOBOOK_TAB_LABELS: Record<LibraryPageTab, MessageKey> = {
   ...TAB_LABELS,
   recommended: "web.library.header.homeTab",
 };

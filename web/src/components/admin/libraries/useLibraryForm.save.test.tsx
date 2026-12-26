@@ -115,3 +115,13 @@ describe("seek preview switch", () => {
     expect(saved.body).not.toHaveProperty("trickplay_enabled");
   });
 });
+
+it("sends the folder browsing consent only when it changes", () => {
+  const library = { id: 1, name: "Courses", type: "mixed", paths: ["/media"] } as Library;
+  expect(submitted(library, (form) => form.setFoldersEnabled(true)).body.folders_enabled).toBe(
+    true,
+  );
+  mutate.mockClear();
+  const renamed = submitted({ ...library, folders_enabled: true }, (form) => form.setName("Films"));
+  expect(renamed.body).not.toHaveProperty("folders_enabled");
+});

@@ -84,6 +84,7 @@ import {
   buildWatchItemHref,
   buildWatchPageProps,
   createWatchRouteRequest,
+  watchDetailForRequest,
   type WatchPlaybackStartInput,
   type WatchRouteRequest,
 } from "@/pages/watchRouteHelpers";
@@ -215,6 +216,16 @@ function findNextPlaybackPartFileId(
   }
 
   return null;
+}
+
+/** The watch detail of the title a request plays, as watchDetailForRequest narrows it. */
+function useRequestDetail(request: WatchRouteRequest | null) {
+  const query = useWatchDetail(request?.contentId, request?.fileId, request?.libraryId);
+  const data = useMemo(
+    () => query.data && request && watchDetailForRequest(query.data, request),
+    [query.data, request],
+  );
+  return { data: data ?? undefined, error: query.error, isFetching: query.isFetching };
 }
 
 function buildPlaybackReturnHref(request: WatchRouteRequest): string {
@@ -742,11 +753,7 @@ function WatchPlaybackHostContent() {
   }, [loadedBufferingMode, playbackProfileId]);
   const request = state.request;
   const isForegroundMode = request != null && state.mode === "foreground";
-  const {
-    data: item,
-    error,
-    isFetching: isFetchingItem,
-  } = useWatchDetail(request?.contentId, request?.fileId, request?.libraryId);
+  const { data: item, error, isFetching: isFetchingItem } = useRequestDetail(request);
   const [renderedSession, setRenderedSession] = useState<{
     request: WatchRouteRequest;
     item: WatchDetail;
@@ -857,7 +864,12 @@ function WatchPlaybackHostContent() {
   const applyExitStateToCache = useCallback(
     (exitState?: PlaybackExitState) => {
       const contentId = activeItem?.content_id ?? activeRequest?.contentId;
-      if (!contentId || !exitState || exitState.positionSeconds <= 0) {
+      if (
+        !contentId ||
+        !exitState ||
+        exitState.positionSeconds <= 0 ||
+        activeRequest?.fileTitle !== undefined
+      ) {
         return;
       }
 
@@ -1151,13 +1163,14 @@ function WatchPlaybackHostContent() {
       // post-roll experience to fall through into — unless a shuffle picks
       // what plays next. An extra has no detail page of its own, so it goes
       // back to the page it was started from, or to its series when opened
-      // from a direct link.
+      // from a direct link. So does a folder's file, which its title's page
+      // would not name.
       if (!episodeSeriesId && !activeRequest?.shuffleId) {
         if (activeRequest) {
           stopPlayback();
           const ownerId = isExtra ? activeItem?.series_id : undefined;
           navigate(
-            isExtra
+            isExtra || activeRequest.fileTitle !== undefined
               ? (activeRequest.returnHref ??
                   buildWatchItemHref(
                     ownerId ? { ...activeRequest, contentId: ownerId } : activeRequest,
@@ -1478,7 +1491,7 @@ export function WatchPlaybackBar() {
   const transport = state.transport;
   const { user } = useAuth();
   const seekPreferences = useSeekPreferences("video", { enabled: user !== null });
-  const { data: item } = useWatchDetail(request?.contentId, request?.fileId, request?.libraryId);
+  const { data: item } = useRequestDetail(request);
   const [scrubValue, setScrubValue] = useState<number | null>(null);
 
   if (!isBackgroundBarVisible || !request) {

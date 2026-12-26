@@ -192,6 +192,7 @@ function WatchPagePlayer({
   fileId,
   detailFileId,
   versionPicked = false,
+  progressPersistence,
   libraryId,
   versions,
   playbackVariants = [],
@@ -274,6 +275,7 @@ function WatchPagePlayer({
     versionPicked,
     networkTier,
     preparation,
+    progressPersistence,
   );
 
   const fallbackHandledRef = useRef<string | null>(null);

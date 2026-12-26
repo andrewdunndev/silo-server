@@ -1,4 +1,4 @@
-import { Book, Film, Headphones, Tv } from "lucide-react";
+import { Book, Film, Folder, Headphones, Tv } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const TV_TYPES = new Set(["series", "season", "episode"]);
@@ -16,6 +16,7 @@ function TypeMark({ mediaType }: { mediaType?: string | null }) {
   if (mediaType && TV_TYPES.has(mediaType)) return <Tv {...props} />;
   if (mediaType && AUDIO_TYPES.has(mediaType)) return <Headphones {...props} />;
   if (mediaType && READING_TYPES.has(mediaType)) return <Book {...props} />;
+  if (mediaType === "folder") return <Folder {...props} />;
   return <Film {...props} />;
 }
 
@@ -30,7 +31,7 @@ export default function DefaultArtwork({
   mediaType,
   className,
 }: {
-  /** The item's type, e.g. "movie", "series", "episode" or "audiobook". */
+  /** The item's type, e.g. "movie", "series", "episode" or "audiobook", or "folder". */
   mediaType?: string | null;
   className?: string;
 }) {
