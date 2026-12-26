@@ -694,6 +694,22 @@ label when that sidecar is gone.
 Audiobook and ebook versions keep `file_name` for every viewer, and lose only
 `file_path`. Those beta features name and open files by it.
 
+[Library folders](#library-folders) make one more exception, in a library whose
+administrator turned `folders_enabled` on. A viewer who may see a title below a
+folder reads:
+
+- the names of the folders between the library's root and that title;
+- the file name, without extension, of a video whose title is `unmatched` or
+  `ambiguous`, or reads the same, name and year, as another title in the folder
+  that the viewer can see, unless an administrator locked the title's name;
+- the file name, without extension, of a video that is an entry of its own
+  (kind `file`), also when its title is matched.
+
+`listCatalogFolder` never answers, to anybody, a server path, a library's root or
+the root's name, any other file name, or a folder in which the viewer can see
+nothing. A folder with one title the viewer may see and one hidden from them is
+listed, and its name may describe the hidden one.
+
 ## Episode files
 
 Each episode in `listSeasonEpisodes` and `listCatalogItemEpisodes` lists its
@@ -1512,6 +1528,47 @@ does not read as one of Silo's own collections; other names are unchanged.
 Search finds it by either form ("harry potter box set" or "harry potter
 collection"), but "box", "set" or "collection" alone matches only names that
 contain the word themselves.
+
+## Library folders
+
+`GET /api/v2/catalog/folders?library_id=&folder_id=` (`listCatalogFolder`) opens
+one level of a movie, series or mixed library as the folders its videos lie in.
+Without `folder_id` it answers the top level, where all the library's roots
+appear as one. An administrator turns it on with the library's `folders_enabled`,
+off by default, because it shows folder and file names (see [File paths and
+names](#file-paths-and-names)). `getUserLibraryCapabilities` reports
+`supports_folders: true` on a server that has it, and `listUserLibraries` reports
+each library's `folders_enabled`. An app the viewer authorized may not call it
+and reads both as false.
+
+`folder` is the open folder and `parents` the ones above it, from the top down.
+`items` lists folders first, then videos, each in natural name order (2 before
+10). `kind` says which member an entry has; skip an entry of a kind you do not
+know:
+
+| `kind` | Member | What it is |
+|---|---|---|
+| `folder` | `folder` | A folder with a video the viewer can see at any depth. `file_count` counts those videos, two versions of a film as 2. `picture_url` is the poster of the first title below, if it has one. |
+| `title` | `item` | A movie or episode, as the usual card. `name` is set when the title has no match, or the same name and year as another one here: show it in place of the title. `file_count` is set when several of its files lie in this folder. |
+| `file` | `file` | A video its title's page cannot tell apart: a series' file without an episode, or one of several different videos filed under one title. Show `name`. |
+| `extra` | `extra` | A trailer, interview or other extra, which plays by its `content_id`. |
+
+Start a `file` entry with its `file_id`, `allow_alternate_versions: false`,
+`start_position: 0` and `progress_persistence: "client"`. Otherwise the server may
+play another of the title's videos, or save one resume point for all of them.
+`getWatchState` takes the entry's `content_id` with its `file_id`, also for a
+series.
+
+`limit` is 50 by default and at most 100. `page.next_cursor` continues the same
+folder, limit and artwork size, and stops being valid when the viewer's access
+changes. A page can hold fewer entries than `limit`: a title that vanished while
+the page was read is left out. The same `404` answers a library the viewer cannot
+see, one with `folders_enabled` off, a missing folder, and one that holds nothing
+the viewer can see. A library without videos answers `200` with no `items`.
+
+A `folder_id` follows the folder's name and place, so it changes when the folder
+is renamed or moved. A video shows up once it has a title; a file Silo waits to
+match, or refuses, is not listed.
 
 ## Collections on a title's page
 

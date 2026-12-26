@@ -20,6 +20,8 @@ type UserLibraryView struct {
 	PosterURL string `json:"poster_url,omitempty"`
 	// BoxSetsEnabled is served by v2 only; the frozen v1 shape leaves it out.
 	BoxSetsEnabled bool `json:"-"`
+	// FoldersEnabled is served by v2 only, like BoxSetsEnabled.
+	FoldersEnabled bool `json:"-"`
 	// HiddenByProfile marks a library the profile hid from its own browsing
 	// (ui.disabled_library_ids); only ListProfileLibraries sets it.
 	HiddenByProfile bool `json:"-"`
@@ -125,6 +127,7 @@ func (h *LibraryHandler) userLibraryViews(ctx context.Context, folders []*models
 			Type:           f.Type,
 			SortOrder:      f.SortOrder,
 			BoxSetsEnabled: f.BoxSetsEnabled && catalog.LibraryTypeSupportsBoxSets(f.Type),
+			FoldersEnabled: f.FoldersEnabled,
 		}
 		if f.PosterPath != "" && h.ArtworkResolver != nil {
 			entry.PosterURL = h.ArtworkResolver.ResolveURLs(ctx, []string{f.PosterPath})[f.PosterPath].URL

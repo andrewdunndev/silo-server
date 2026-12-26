@@ -41,6 +41,7 @@ type Library struct {
 	BoxSetsEnabled             bool     `json:"box_sets_enabled" doc:"Gather the movies TMDB lists in one collection (a franchise such as Harry Potter) into a box set, shown on movie pages and, when box_sets_in_search is true, in search; library browse still lists each movie. Movie and mixed libraries only" example:"false"`
 	BoxSetMinMovies            int      `json:"box_set_min_movies" doc:"The fewest of a collection's movies the library must hold for them to form a box set" example:"2"`
 	BoxSetsInSearch            bool     `json:"box_sets_in_search" doc:"List matching box sets of this library in search, ahead of their movies" example:"true"`
+	FoldersEnabled             bool     `json:"folders_enabled" required:"false" doc:"Viewers can browse the library by folder (listCatalogFolder), which shows them folder names, and the file names of videos that have no match, share a title or have no page of their own" example:"false"`
 	TrailerKinds               []string `json:"trailer_kinds" doc:"Remote video kinds fetched during metadata refresh; empty disables them" example:"[\"trailer\"]"`
 	RealtimeMonitoring         bool     `json:"realtime_monitoring" doc:"Scan automatically when files in the library's folders change. Takes effect only while the server-wide scanner.realtime_monitoring setting is on." example:"true"`
 	EpisodeOrderProvider       string   `json:"episode_order_provider" pattern:"^(?:tvdb|tmdb)?$" doc:"Metadata provider whose seasons and episode numbers the library's shows follow: tvdb or tmdb. Empty follows the library's provider order for episodes (TVDB first on a default install). A show the provider has no episodes for falls back to the other enabled provider" example:"tvdb"`
@@ -67,6 +68,7 @@ type LibraryCreate struct {
 	BoxSetsEnabled            bool     `json:"box_sets_enabled,omitempty" doc:"Group movies of one TMDB collection into a box set; movie and mixed libraries only" example:"false"`
 	BoxSetMinMovies           int      `json:"box_set_min_movies,omitempty" minimum:"2" maximum:"10" doc:"The fewest of a collection's movies that form a box set; default 2" example:"2"`
 	BoxSetsInSearch           *bool    `json:"box_sets_in_search,omitempty" doc:"List matching box sets in search; omitted means true" example:"true"`
+	FoldersEnabled            bool     `json:"folders_enabled,omitempty" doc:"Let viewers browse the library by folder; movie, series and mixed libraries only" example:"false"`
 	TrailerKinds              []string `json:"trailer_kinds,omitempty" doc:"Remote video kinds to fetch; omitted applies the default (every provider kind), empty disables them" example:"[\"trailer\"]"`
 	RealtimeMonitoring        *bool    `json:"realtime_monitoring,omitempty" doc:"Scan automatically when files in the library's folders change; omitted means true. Takes effect only while the server-wide scanner.realtime_monitoring setting is on." example:"true"`
 	DialogueProcessingEnabled bool     `json:"dialogue_processing_enabled,omitempty" doc:"Watch Companion for this library: its subtitle dialogue may be sent to the server's AI provider to write recaps; omitted means false" example:"false"`
@@ -88,6 +90,7 @@ type LibraryUpdate struct {
 	BoxSetsEnabled            *bool     `json:"box_sets_enabled,omitempty" nullable:"false" doc:"Group movies of one TMDB collection into a box set; movie and mixed libraries only. Turning it on looks up the collections of the library's movies in the background" example:"true"`
 	BoxSetMinMovies           *int      `json:"box_set_min_movies,omitempty" nullable:"false" minimum:"2" maximum:"10" doc:"The fewest of a collection's movies that form a box set" example:"2"`
 	BoxSetsInSearch           *bool     `json:"box_sets_in_search,omitempty" nullable:"false" doc:"List matching box sets in search" example:"true"`
+	FoldersEnabled            *bool     `json:"folders_enabled,omitempty" nullable:"false" doc:"Let viewers browse the library by folder; movie, series and mixed libraries only" example:"true"`
 	TrailerKinds              *[]string `json:"trailer_kinds,omitempty" nullable:"false" doc:"Replaces the allow-list; empty disables remote videos" example:"[\"trailer\"]"`
 	RealtimeMonitoring        *bool     `json:"realtime_monitoring,omitempty" nullable:"false" doc:"Scan automatically when files in the library's folders change. Takes effect only while the server-wide scanner.realtime_monitoring setting is on." example:"true"`
 	EpisodeOrderProvider      *string   `json:"episode_order_provider,omitempty" nullable:"false" pattern:"^(?:tvdb|tmdb)?$" doc:"tvdb, tmdb, or empty for the library's provider order; a change queues a full metadata refresh that renumbers the library's shows" example:"tmdb"`
@@ -1133,6 +1136,7 @@ func (reg *Registry) createLibrary(ctx context.Context, in *LibraryCreateInput) 
 		BoxSetsEnabled:            in.Body.BoxSetsEnabled,
 		BoxSetMinMovies:           in.Body.BoxSetMinMovies,
 		BoxSetsInSearch:           in.Body.BoxSetsInSearch,
+		FoldersEnabled:            in.Body.FoldersEnabled,
 		DialogueProcessingEnabled: in.Body.DialogueProcessingEnabled,
 	})
 	if err != nil {
@@ -1174,6 +1178,7 @@ func (reg *Registry) updateLibrary(ctx context.Context, in *LibraryUpdateInput) 
 		BoxSetsEnabled:            in.Body.BoxSetsEnabled,
 		BoxSetMinMovies:           in.Body.BoxSetMinMovies,
 		BoxSetsInSearch:           in.Body.BoxSetsInSearch,
+		FoldersEnabled:            in.Body.FoldersEnabled,
 		EpisodeOrderProvider:      in.Body.EpisodeOrderProvider,
 		DialogueProcessingEnabled: in.Body.DialogueProcessingEnabled,
 	})
@@ -1680,6 +1685,7 @@ func libraryOf(v handlers.LibraryView) Library {
 		BoxSetsEnabled:             v.BoxSetsEnabled,
 		BoxSetMinMovies:            v.BoxSetMinMovies,
 		BoxSetsInSearch:            v.BoxSetsInSearch,
+		FoldersEnabled:             v.FoldersEnabled,
 		TrailerKinds:               NonNil(v.TrailerKinds),
 		RealtimeMonitoring:         v.RealtimeMonitoring,
 		EpisodeOrderProvider:       v.EpisodeOrderProvider,

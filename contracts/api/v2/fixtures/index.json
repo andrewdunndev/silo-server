@@ -11253,6 +11253,27 @@
       "body_file": "list_because_watched_profile_header_required.json"
     },
     {
+      "name": "list_catalog_folder_ok",
+      "operation_id": "listCatalogFolder",
+      "scenario": "One folder of a library with an entry of each kind and a further page.",
+      "request": {
+        "method": "GET",
+        "path": "/api/v2/catalog/folders?library_id=12&folder_id=f_RXhhbXBsZSBBcnRpc3Q",
+        "headers": {
+          "Authorization": "Bearer tok-member",
+          "X-Profile-Id": "p-owner"
+        }
+      },
+      "expected_status": 200,
+      "response_headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/json"
+      },
+      "response_media_type": "application/json",
+      "schema": "#/components/schemas/CatalogFolderListing",
+      "body_file": "list_catalog_folder_ok.json"
+    },
+    {
       "name": "list_catalog_item_collections_authentication_required",
       "operation_id": "listCatalogItemCollections",
       "scenario": "The Also in row without a credential.",

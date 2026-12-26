@@ -72,3 +72,13 @@
 ./internal/apiv2 TestAnOpenedEpisodeIsTranslatedOnceDB
 # An episode's page offers to catch up a profile that finished the episode before or stopped in this one, not on a later episode's page, whose recap would spoil it.
 ./internal/apiv2 TestAnEpisodePageOffersToCatchUpWhereTheProfileIsDB
+# No folder listing, folder ID or cursor holds a server path or root name, or the file name of a matched title or an extra.
+./internal/apiv2 TestFolderResponseHasNoServerPath
+# A library with folder browsing off, one the viewer cannot open, a missing one, a missing folder and one with only hidden titles answer the same 404.
+./internal/apiv2 TestFolderListingOffIsNotFound
+# A series' watch state answers only for its own file without an episode, with that file alone.
+./internal/apiv2 TestWatchStateSeriesFile
+# A title in a folder is the card the library's own list shows: play target, match state and badges.
+./internal/apiv2 TestFolderCardsAreTheLibraryCardsDB
+# The folder browsing switch saves, survives an update that leaves it out, and is refused or turned off for a type without folders.
+./internal/apiv2 TestLibraryFoldersSwitchDB

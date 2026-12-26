@@ -552,6 +552,10 @@ would otherwise allow (`hidden_library_ids` in the scope decision), and the list
 adds only those. `supports_include_hidden` on the capability response advertises
 the parameter.
 
+`folders_enabled` on a row says that `listCatalogFolder` browses the library by
+folder; `supports_folders` on the capability response advertises it (see [Library
+folders](catalog-api.md#library-folders)).
+
 `GET /api/v2/user/libraries/capabilities` exposes `available` under the same
 authority rules. Both operations remain registered when the service is absent;
 discovery returns `available: false`, and listing returns `dependency_unavailable`.

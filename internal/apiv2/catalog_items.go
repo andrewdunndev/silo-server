@@ -640,6 +640,7 @@ func registerCatalogItems(reg *Registry) {
 	registerCatalogSearchCapabilities(reg)
 	registerCatalogLetters(reg)
 	registerCatalogBoxSets(reg)
+	registerCatalogFolders(reg)
 	registerCatalogItemCollections(reg)
 	registerThemeSongs(reg)
 	cursors := NewCursors(reg.deps.CursorSecret)

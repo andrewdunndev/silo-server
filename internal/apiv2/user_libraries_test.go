@@ -19,7 +19,7 @@ func (f *fakeUserLibraries) ListUserLibraries(ctx context.Context, userID int, i
 	f.userID = userID
 	f.includeHidden = includeHidden
 	f.scope, _ = access.GetScope(ctx)
-	return []handlers.UserLibraryView{{ID: 12, Name: "Movies", Type: "movies", SortOrder: 2, PosterURL: "https://images.example/poster"}}, nil
+	return []handlers.UserLibraryView{{ID: 12, Name: "Movies", Type: "movies", SortOrder: 2, PosterURL: "https://images.example/poster", FoldersEnabled: true}}, nil
 }
 func userLibraryFixtureCases() []fixtureCase {
 	return []fixtureCase{{name: "user_libraries", operationID: "listUserLibraries", method: "GET", path: Prefix + "/user/libraries", headers: bearer(memberToken), status: 200, assertHeaders: []string{"Content-Type", "Cache-Control"}, schema: "#/components/schemas/CollectionUserLibrary", scenario: "Account library discovery returns string IDs and the viewer projection without administrator paths or scan metadata."}}

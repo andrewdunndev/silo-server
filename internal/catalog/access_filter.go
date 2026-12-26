@@ -73,6 +73,11 @@ type AccessFilter struct {
 	// Watch Companion's title page, which reads which version Play starts on
 	// every view. It does not change access or what the detail holds.
 	OmitWatchPreparation bool `json:"-"`
+	// WatchSeriesFile lets a series' watch detail answer with SelectedFileID
+	// when that is the series' own file without an episode, which no episode
+	// page reaches. A caller that sets it must not save the play: the resume
+	// point would be the whole series'.
+	WatchSeriesFile bool `json:"-"`
 	// NamePrefix, when non-empty, restricts results to items whose
 	// LOWER(COALESCE(NULLIF(BTRIM(sort_title),''), title)) starts with the
 	// given (case-insensitive) prefix. Pushed into the SQL WHERE clause so

@@ -100,7 +100,7 @@ func seedSelective(t *testing.T, pool *pgxpool.Pool, settings *serversettings.En
 	folders := catalog.NewFolderRepository(pool)
 	inSearch := false
 	folder, err := folders.Create(ctx, catalog.CreateFolderInput{Paths: []string{seed.libraryPath}, Type: "movies", Name: "Restore test " + suffix,
-		BoxSetsEnabled: true, BoxSetMinMovies: 3, BoxSetsInSearch: &inSearch})
+		BoxSetsEnabled: true, BoxSetMinMovies: 3, BoxSetsInSearch: &inSearch, FoldersEnabled: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -337,14 +337,17 @@ func (f *selectiveFixture) checkRestored(t *testing.T, seed selectiveSeed, repor
 		t.Fatalf("library map = %v, want %d -> %d", report.LibraryMap, seed.libraryID, newLibrary)
 	}
 	var poster, collection, collectionPoster, itemSource, episodeOrder string
-	var boxSets, boxSetsInSearch bool
+	var boxSets, boxSetsInSearch, folders bool
 	var boxSetMin int
-	if err := f.pool.QueryRow(ctx, `SELECT poster_path, box_sets_enabled, box_set_min_movies, box_sets_in_search, episode_order_provider FROM media_folders WHERE id = $1`,
-		newLibrary).Scan(&poster, &boxSets, &boxSetMin, &boxSetsInSearch, &episodeOrder); err != nil {
+	if err := f.pool.QueryRow(ctx, `SELECT poster_path, box_sets_enabled, box_set_min_movies, box_sets_in_search, episode_order_provider, folders_enabled FROM media_folders WHERE id = $1`,
+		newLibrary).Scan(&poster, &boxSets, &boxSetMin, &boxSetsInSearch, &episodeOrder, &folders); err != nil {
 		t.Fatal(err)
 	}
 	if !boxSets || boxSetMin != 3 || boxSetsInSearch {
 		t.Fatalf("restored box set settings = %v, %d, %v; want true, 3, false", boxSets, boxSetMin, boxSetsInSearch)
+	}
+	if !folders {
+		t.Fatal("restored library has folder browsing off, want it on as backed up")
 	}
 	if episodeOrder != "tmdb" {
 		t.Fatalf("restored episode order = %q, want tmdb", episodeOrder)

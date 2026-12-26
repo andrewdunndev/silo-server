@@ -920,7 +920,7 @@ its handler. For a session of a kind the per-operation decisions judge
 (`x-silo-origin-decisions`), a governed member is false, or an empty list, when every operation it
 names is refused to that kind; every other caller gets the member's own answer.
 
-Two capability reads answer member by member for a session another app's key opened, because some
+Three capability reads answer member by member for a session another app's key opened, because some
 of what they describe is open to it and some is not:
 
 - `getCollectionCapabilities`: `allowed` stays true (listing and reading collections are open to
@@ -935,8 +935,11 @@ of what they describe is open to it and some is not:
   false, since creating a room and every host operation are refused to it. The member features
   (`lobby_ready`, `member_state`, `picker`, `max_member_state_ids`, `connection_replaced`,
   `socket_protocol`) stay.
+- `getUserLibraryCapabilities`: `allowed` stays true (listing libraries is open to it).
+  `supports_folders` is false, and so is `folders_enabled` on every library of `listUserLibraries`,
+  since `listCatalogFolder` is refused to it.
 
-The person's own session reads both as before.
+The person's own session reads all three as before.
 
 `TestPermissionMembersStateTheirCase` fails by name on a member with no row. A live check, run over
 fakes that report each service available and against Postgres, fails on a true member with no row,

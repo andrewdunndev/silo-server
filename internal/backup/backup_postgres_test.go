@@ -579,15 +579,15 @@ func checkStricterFlags(t *testing.T, loader PGLoader, pool *pgxpool.Pool, dsn, 
 	if _, err := restored.Exec(ctx, `INSERT INTO autoscan_settings (id, enabled) VALUES (true, true) ON CONFLICT (id) DO UPDATE SET enabled = true`); err != nil {
 		t.Fatal(err)
 	}
-	// A library whose dialogue processing an admin turned off here since the
-	// backup, and one that is on here and in the backup.
+	// A library whose dialogue processing and folder browsing an admin turned
+	// off here since the backup, and one with both on here and in the backup.
 	var offHere, onHere int64
 	for name, id := range map[string]*int64{"Dialogue off here": &offHere, "Dialogue on here": &onHere} {
-		if err := pool.QueryRow(ctx, `INSERT INTO media_folders (name, type, enabled, dialogue_processing_enabled) VALUES ($1, 'movies', true, $2) RETURNING id`,
+		if err := pool.QueryRow(ctx, `INSERT INTO media_folders (name, type, enabled, dialogue_processing_enabled, folders_enabled) VALUES ($1, 'movies', true, $2, $2) RETURNING id`,
 			name, id == &onHere).Scan(id); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := restored.Exec(ctx, `INSERT INTO media_folders (id, name, type, enabled, dialogue_processing_enabled) VALUES ($1, $2, 'movies', true, true)`, *id, name); err != nil {
+		if _, err := restored.Exec(ctx, `INSERT INTO media_folders (id, name, type, enabled, dialogue_processing_enabled, folders_enabled) VALUES ($1, $2, 'movies', true, true, true)`, *id, name); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -612,9 +612,9 @@ func checkStricterFlags(t *testing.T, loader PGLoader, pool *pgxpool.Pool, dsn, 
 		t.Fatal(err)
 	}
 	for id, want := range map[int64]bool{offHere: false, onHere: true} {
-		var on bool
-		if err := restored.QueryRow(ctx, `SELECT dialogue_processing_enabled FROM media_folders WHERE id = $1`, id).Scan(&on); err != nil || on != want {
-			t.Fatalf("restored library %d has dialogue processing %v (%v), want %v: a restore keeps this server's off", id, on, err, want)
+		var on, folders bool
+		if err := restored.QueryRow(ctx, `SELECT dialogue_processing_enabled, folders_enabled FROM media_folders WHERE id = $1`, id).Scan(&on, &folders); err != nil || on != want || folders != want {
+			t.Fatalf("restored library %d has dialogue processing %v and folder browsing %v (%v), want %v: a restore keeps this server's off", id, on, folders, err, want)
 		}
 	}
 	for table, id := range map[string]string{tableLibraries: library, "autoscan_sources": source, "history_import_sources": history} {
@@ -641,7 +641,7 @@ func checkStricterFlags(t *testing.T, loader PGLoader, pool *pgxpool.Pool, dsn, 
 	for _, want := range []string{"account " + username + " kept disabled", "account " + username + " still must change its password",
 		"plugin sso-provider kept off", "plugin other-plugin kept off", "plugin removed-plugin restored off: removed after the backup",
 		"library Removed since restored disabled: removed after the backup",
-		"library Dialogue off here kept without dialogue processing",
+		"library Dialogue off here kept without dialogue processing", "library Dialogue off here kept without folder browsing",
 		"autoscan_sources " + source + " restored with enabled off: removed after the backup"} {
 		if !slices.Contains(carried.Stricter, want) {
 			t.Fatalf("reported %v, want %q", carried.Stricter, want)

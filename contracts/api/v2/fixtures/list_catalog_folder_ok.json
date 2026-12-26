@@ -1,0 +1,53 @@
+{
+  "folder": {
+    "id": "f_RXhhbXBsZSBBcnRpc3Q",
+    "name": "Example Artist"
+  },
+  "parents": [],
+  "items": [
+    {
+      "kind": "folder",
+      "folder": {
+        "id": "f_RXhhbXBsZSBBcnRpc3QvTGl2ZQ",
+        "name": "Live",
+        "file_count": 12,
+        "picture_url": "https://images.example/poster"
+      }
+    },
+    {
+      "kind": "title",
+      "name": "02 - Second Set",
+      "item": {
+        "content_id": "local-2",
+        "play_content_id": "local-2",
+        "type": "movie",
+        "title": "Second Set",
+        "genres": [],
+        "status": "unmatched"
+      },
+      "file_count": 2
+    },
+    {
+      "kind": "file",
+      "name": "03 - Encore",
+      "file": {
+        "file_id": "120",
+        "content_id": "local-4",
+        "duration_seconds": 540
+      }
+    },
+    {
+      "kind": "extra",
+      "extra": {
+        "content_id": "local-3",
+        "kind": "interview",
+        "title": "Backstage",
+        "file_id": 121
+      }
+    }
+  ],
+  "page": {
+    "next_cursor": "eyJ2IjoxLCJwIjp7IkZvbGRlciI6ZmFsc2UsIk5hbWUiOiJCYWNrc3RhZ2UiLCJUaWUiOiJleHRyYTpsb2NhbC0zIn19.0mffaQZ1FYt8gjeWamahmtnd1OTqOmvQ5qRZ35uqOvw",
+    "has_more": true
+  }
+}

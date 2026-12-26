@@ -254,8 +254,25 @@ func (r *ExtraRepository) ListWithFilesByParentID(ctx context.Context, parentID 
 // ListWithFilesByParentIDs is the batch form of ListWithFilesByParentID,
 // keyed by parent content_id. Parents without live extras are absent.
 func (r *ExtraRepository) ListWithFilesByParentIDs(ctx context.Context, parentIDs []string) (map[string][]ExtraWithFile, error) {
-	if len(parentIDs) == 0 {
-		return map[string][]ExtraWithFile{}, nil
+	extras, err := r.listWithFiles(ctx, "e.parent_id", parentIDs)
+	if err != nil {
+		return nil, err
+	}
+	result := make(map[string][]ExtraWithFile, len(parentIDs))
+	for _, e := range extras {
+		result[e.ParentID] = append(result[e.ParentID], e)
+	}
+	for _, extras := range result {
+		sortExtrasForDisplay(extras)
+	}
+	return result, nil
+}
+
+// listWithFiles reads the extras whose column (e.parent_id or e.content_id) is
+// one of ids and that have a live backing file.
+func (r *ExtraRepository) listWithFiles(ctx context.Context, column string, ids []string) ([]ExtraWithFile, error) {
+	if len(ids) == 0 {
+		return nil, nil
 	}
 	// DISTINCT ON keeps one live file per extra (an extra is 1:1 with a file
 	// in practice; duplicates would only appear transiently mid-rescan).
@@ -266,14 +283,14 @@ func (r *ExtraRepository) ListWithFilesByParentIDs(ctx context.Context, parentID
 			f.id, COALESCE(f.duration, 0)
 		FROM media_extras e
 		JOIN media_files f ON f.extra_id = e.content_id AND f.missing_since IS NULL
-		WHERE e.parent_id = ANY($1)
-		ORDER BY e.content_id, f.id`, parentIDs)
+		WHERE `+column+` = ANY($1)
+		ORDER BY e.content_id, f.id`, ids)
 	if err != nil {
 		return nil, fmt.Errorf("query media extras with files: %w", err)
 	}
 	defer rows.Close()
 
-	result := make(map[string][]ExtraWithFile, len(parentIDs))
+	var result []ExtraWithFile
 	for rows.Next() {
 		var e ExtraWithFile
 		var kind string
@@ -282,13 +299,10 @@ func (r *ExtraRepository) ListWithFilesByParentIDs(ctx context.Context, parentID
 			return nil, fmt.Errorf("scan media extra: %w", err)
 		}
 		e.Kind = models.ExtraKind(kind)
-		result[e.ParentID] = append(result[e.ParentID], e)
+		result = append(result, e)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("iterate media extras: %w", err)
-	}
-	for _, extras := range result {
-		sortExtrasForDisplay(extras)
 	}
 	return result, nil
 }

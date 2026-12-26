@@ -1249,6 +1249,7 @@ func newChiRouter(deps Dependencies) chi.Router {
 		shuffleService = shuffle.NewService(deps.DB, catalogResolver)
 		catalogHandler.SetWorkSummaryProvider(literaryRepo)
 		catalogHandler.SetBoxSetRepository(catalog.NewBoxSetRepository(deps.DB))
+		catalogHandler.SetFolderRepository(folderRepo)
 
 		requestsRepo := mediarequests.NewRepository(deps.DB, deps.SecretCipher)
 		requestSvc = mediarequests.NewService(
@@ -3730,6 +3731,7 @@ func newChiRouter(deps Dependencies) chi.Router {
 	if catalogHandler != nil {
 		v2deps.CatalogBrowse = catalogHandler
 		v2deps.BoxSets = catalogHandler
+		v2deps.CatalogFolders = catalogHandler
 	}
 	if itemCollections != nil {
 		v2deps.ItemCollections = itemCollections

@@ -204,6 +204,9 @@ func (p *restoreSetParser) validateLibraries() error {
 		if l.TrickplayGenerate != nil && p.index.Version < restoreSetTrickplayGenerate {
 			return errors.New("a library's trickplay_generate is not part of this format version")
 		}
+		if l.FoldersEnabled && p.index.Version < restoreSetFolders {
+			return errors.New("a library's folders_enabled is not part of this format version")
+		}
 		if err := p.requireReferenced(SectionLibraries, l.Poster); err != nil {
 			return err
 		}

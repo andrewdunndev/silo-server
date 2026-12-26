@@ -9967,6 +9967,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v2/catalog/folders": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Browse a library by the folders its videos lie in, one level at a time; all the library's roots appear as one. The same 404 answers a library the viewer cannot see, one with folders_enabled off, a missing folder, and one that holds nothing the viewer can see. */
+    get: operations["listCatalogFolder"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v2/catalog/items/{id}": {
     parameters: {
       query?: never;
@@ -27875,6 +27892,11 @@ export interface components {
        */
       box_sets_enabled: boolean;
       /**
+       * @description listCatalogFolder browses this library by folder. Always false for an app that may not call it
+       * @example false
+       */
+      folders_enabled?: boolean;
+      /**
        * @description The profile hid this library from its own browsing (ui.disabled_library_ids); it still has access to it. Only true with include_hidden=true
        * @example false
        */
@@ -32322,6 +32344,87 @@ export interface components {
       studios: string[];
       /** @description File-derived facets; absent when skip_technical=true */
       technical?: components["schemas"]["CatalogTechnicalFilters"];
+    };
+    CatalogFolderCard: {
+      /**
+       * Format: int64
+       * @description Video files at any depth below the folder that the viewer can see
+       * @example 12
+       */
+      file_count: number;
+      /**
+       * @description Pass it as folder_id. It follows the folder's name and place, so renaming or moving the folder changes it
+       * @example f_RXhhbXBsZSBBcnRpc3Q
+       */
+      id: string;
+      /**
+       * @description The folder's name on disk
+       * @example Example Artist
+       */
+      name: string;
+      picture_thumbhash?: string;
+      /**
+       * Format: uri-reference
+       * @description Presigned, short-lived. The poster of the first title below; absent when it has none
+       */
+      picture_url?: string;
+    };
+    CatalogFolderEntry: {
+      /** @description With kind extra */
+      extra?: components["schemas"]["ItemExtraInfo"];
+      /** @description With kind file: a video its title's page cannot tell apart from the title's other videos. Start it with this file_id, allow_alternate_versions false, start_position 0 and progress_persistence client: a saved position would be the whole title's */
+      file?: components["schemas"]["CatalogFolderFile"];
+      /**
+       * Format: int64
+       * @description With kind title: the title's files directly in this folder, when there are several
+       */
+      file_count?: number;
+      folder?: components["schemas"]["CatalogFolderCard"];
+      /** @description With kind title: a movie, episode or other title with a page of its own */
+      item?: components["schemas"]["CatalogItem"];
+      /**
+       * @description folder, title, file or extra. Skip an entry of a kind you do not know
+       * @example title
+       */
+      kind: string;
+      /** @description The file name without extension, to show in place of the title: on every file entry, and on a title without a match or with the title and year of another in this folder */
+      name?: string;
+    };
+    CatalogFolderFile: {
+      /** @description The title the file is stored under */
+      content_id: string;
+      /**
+       * Format: int64
+       * @example 540
+       */
+      duration_seconds?: number;
+      /**
+       * @description Opaque identifier
+       * @example 120
+       */
+      file_id: string;
+    };
+    CatalogFolderListing: {
+      /** @description The open folder; absent at the top level */
+      folder?: components["schemas"]["CatalogFolderRef"];
+      /** @description The page's items; empty, never null */
+      items: components["schemas"]["CatalogFolderEntry"][];
+      /** @description Cursor state; absent for bounded unpaginated collections */
+      page?: components["schemas"]["PageInfo"];
+      /** @description The folders above it, from the top down; empty, never null */
+      parents: components["schemas"]["CatalogFolderRef"][];
+    };
+    CatalogFolderRef: {
+      /**
+       * @description Pass it as folder_id. It follows the folder's name and place, so renaming or moving the folder changes it
+       * @example f_RXhhbXBsZSBBcnRpc3Q
+       */
+      id: string;
+      /**
+       * @description The folder's name on disk
+       * @example Example Artist
+       */
+      name: string;
     };
     CatalogImportPathRewrite: {
       from: string;
@@ -37771,6 +37874,11 @@ export interface components {
        */
       episode_order_provider: string;
       /**
+       * @description Viewers can browse the library by folder (listCatalogFolder), which shows them folder names, and the file names of videos that have no match, share a title or have no page of their own
+       * @example false
+       */
+      folders_enabled?: boolean;
+      /**
        * @description Opaque identifier
        * @example 1
        */
@@ -37870,6 +37978,11 @@ export interface components {
        * @example true
        */
       episode_ordering: boolean;
+      /**
+       * @description This build supports the per-library folders_enabled setting, which lets viewers browse a library by folder
+       * @example true
+       */
+      folders?: boolean;
       /**
        * @description This build supports marking unmatched items as intentionally unmatched with ignoreUnmatchedItem, and listing them with listUnmatchedItems' ignored filter
        * @example true
@@ -38001,6 +38114,11 @@ export interface components {
        * @example false
        */
       dialogue_processing_enabled?: boolean;
+      /**
+       * @description Let viewers browse the library by folder; movie, series and mixed libraries only
+       * @example false
+       */
+      folders_enabled?: boolean;
       /** @example false */
       intro_detection_enabled?: boolean;
       /**
@@ -38388,6 +38506,11 @@ export interface components {
        * @example tmdb
        */
       episode_order_provider?: string;
+      /**
+       * @description Let viewers browse the library by folder; movie, series and mixed libraries only
+       * @example true
+       */
+      folders_enabled?: boolean;
       /** @example false */
       intro_detection_enabled?: boolean;
       /**
@@ -46683,6 +46806,11 @@ export interface components {
        */
       box_sets_enabled: boolean;
       /**
+       * @description listCatalogFolder browses this library by folder. Always false for an app that may not call it
+       * @example false
+       */
+      folders_enabled?: boolean;
+      /**
        * @description Opaque identifier
        * @example 1
        */
@@ -46705,6 +46833,11 @@ export interface components {
        * @enum {string}
        */
       state: "available" | "disabled" | "not_configured" | "unsupported";
+      /**
+       * @description Whether listCatalogFolder answers; folders_enabled of listUserLibraries reports the libraries it browses
+       * @example true
+       */
+      supports_folders?: boolean;
       /**
        * @description Whether listUserLibraries accepts include_hidden
        * @example true
@@ -134617,6 +134750,133 @@ export interface operations {
       };
     };
   };
+  listCatalogFolder: {
+    parameters: {
+      query: {
+        /** @description Width in device pixels the client draws backdrop_url and backdrop_urls at. Overrides image_size for backdrops */
+        backdrop_width?: number;
+        /** @description Opaque continuation from page.next_cursor */
+        cursor?: string;
+        /** @description The folder to open, as an earlier answer named it; absent opens the top level */
+        folder_id?: string;
+        /** @description Artwork size for every image in the response; absent picks each surface's default */
+        image_size?: "small" | "medium" | "large" | "original";
+        /** @description The library to browse */
+        library_id: string;
+        /** @description Page size; default 50, maximum 100 */
+        limit?: number;
+        /** @description Width in device pixels the client draws logo_url at. Overrides image_size for logos */
+        logo_width?: number;
+        /** @description Width in device pixels the client draws a cast or crew photo_url at. Overrides image_size for headshots */
+        photo_width?: number;
+        /** @description Width in device pixels the client draws poster_url at. Overrides image_size for posters: the narrowest cached size at least this wide, else the original */
+        poster_width?: number;
+        /** @description Width in device pixels the client draws an episode's or a local extra's still_url at. Overrides image_size for those stills */
+        still_width?: number;
+      };
+      header: {
+        /** @description The household profile acting for this request; it must belong to the authenticated account. */
+        "X-Profile-Id": string;
+        /** @description Verification proof for a PIN-locked profile, issued by POST /api/v2/profiles/{id}/verify-pin; required only when the declared profile is locked */
+        "X-Profile-Token"?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CatalogFolderListing"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Not Acceptable */
+      406: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
   getCatalogItem: {
     parameters: {
       query?: {
@@ -194336,7 +194596,7 @@ export interface operations {
       query?: {
         /** @description Width in device pixels the client draws backdrop_url and backdrop_urls at. Overrides image_size for backdrops */
         backdrop_width?: number;
-        /** @description Prefer this file when the item has several versions */
+        /** @description Prefer this file when the item has several versions. With a series, the file to play, one that belongs to no episode; start it with progress_persistence client, or it saves a resume point for the whole series */
         file_id?: string;
         /** @description Artwork size for every image in the response; absent picks each surface's default */
         image_size?: "small" | "medium" | "large" | "original";
@@ -194360,7 +194620,7 @@ export interface operations {
         "X-Silo-Device-Id"?: string;
       };
       path: {
-        /** @description A movie, episode, audiobook or ebook; a series is not directly playable */
+        /** @description A movie, episode, audiobook or ebook; a series is not directly playable, except a file of its own without an episode named by file_id */
         id: string;
       };
       cookie?: never;

@@ -658,6 +658,7 @@ var capabilityMembers = map[string]capabilityMember{
 	"getRequestStatus allowed":                             {governs: []string{"createRequest"}},
 	"getRequestStatus follow_supported":                    {governs: []string{"followRequestMedia", "unfollowRequestMedia"}},
 	"getRequestStatus remove_failed_supported":             {governs: []string{"removeFailedRequest"}},
+	"listUserLibraries items[].folders_enabled":            {governs: []string{opListCatalogFolder}},
 	"listProfiles items[].requests_allowed":                {governs: []string{"createRequest", "followRequestMedia", "searchRequestMedia"}},
 	// A room member is the account and profile, so these describe the
 	// profile's seat; the room read and join name them only for a caller
@@ -692,6 +693,7 @@ var capabilityMembers = map[string]capabilityMember{
 	"getShuffleCapability allowed":                 {governs: []string{"createShuffle"}},
 	"getThemeSongsCapability allowed":              {governs: []string{"createThemeSongPlayback"}},
 	"getUserLibraryCapabilities allowed":           {governs: []string{"listUserLibraries"}},
+	"getUserLibraryCapabilities supports_folders":  {governs: []string{opListCatalogFolder}},
 	"getWatchCompanionCapability allowed":          {governs: []string{"getWatchDialogueLines"}},
 	"getWatchTogetherCapabilities allowed":         {governs: []string{"joinWatchTogetherRoom", "createWatchTogetherRoom"}},
 	// Collection capabilities follow the registered actions. A personal

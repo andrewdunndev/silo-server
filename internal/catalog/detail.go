@@ -2483,6 +2483,24 @@ func (s *DetailService) fetchItemExtras(ctx context.Context, contentID string, f
 		}
 		extras = fetched
 	}
+	return s.extraInfos(ctx, extras, filter)
+}
+
+// ExtrasByID returns the given extras in API shape, keyed by content ID. It
+// checks no access: the caller has established it.
+func (s *DetailService) ExtrasByID(ctx context.Context, contentIDs []string, filter AccessFilter) (map[string]ItemExtraInfo, error) {
+	extras, err := s.extraRepo.listWithFiles(ctx, "e.content_id", contentIDs)
+	if err != nil {
+		return nil, err
+	}
+	infos := make(map[string]ItemExtraInfo, len(extras))
+	for _, info := range s.extraInfos(ctx, extras, filter) {
+		infos[info.ContentID] = info
+	}
+	return infos, nil
+}
+
+func (s *DetailService) extraInfos(ctx context.Context, extras []ExtraWithFile, filter AccessFilter) []ItemExtraInfo {
 	if len(extras) == 0 {
 		return nil
 	}
@@ -3888,13 +3906,21 @@ func (s *DetailService) GetWatchDetail(ctx context.Context, contentID string, fi
 		if err != nil {
 			return nil, fmt.Errorf("localizing watch item: %w", err)
 		}
-		if item.Type == "series" {
+		if item.Type == "series" && !filter.WatchSeriesFile {
 			return nil, ErrWatchTargetNotPlayable
 		}
 
 		files, err := s.fileFetcher.GetByContentID(ctx, contentID)
 		if err != nil {
 			return nil, fmt.Errorf("fetching watch file versions: %w", err)
+		}
+		if item.Type == "series" {
+			files = slices.DeleteFunc(files, func(f *models.MediaFile) bool {
+				return f.ID != filter.SelectedFileID || f.EpisodeID != ""
+			})
+			if len(FilterMediaFilesByAccess(files, filter)) == 0 {
+				return nil, ErrWatchTargetNotPlayable
+			}
 		}
 		var aliases EditionAliases
 		if item.Type == playableTypeMovie {

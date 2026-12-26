@@ -32,12 +32,12 @@ import (
 // in place of its whole stars; version 8 a library's episode_order_provider,
 // and an episode's season and episode numbers in the provider's default
 // order rather than the ones a series shown in another order shows; version
-// 9 a library's trickplay_generate. A reader refuses an
+// 9 a library's trickplay_generate; version 10 a library's folders_enabled. A reader refuses an
 // unknown section and an unknown field, so any of those is a new version,
 // and an older set never holds them.
 const (
 	restoreSetFormat  = "silo-restore-set"
-	restoreSetVersion = 9
+	restoreSetVersion = 10
 	// restoreSetSmartRulesOwnLibraries is the first version whose smart
 	// collection rules keep their own libraries.
 	restoreSetSmartRulesOwnLibraries = 5
@@ -50,6 +50,9 @@ const (
 	// restoreSetTrickplayGenerate is the first version whose libraries may
 	// carry trickplay_generate.
 	restoreSetTrickplayGenerate = 9
+	// restoreSetFolders is the first version whose libraries may carry
+	// folders_enabled.
+	restoreSetFolders = 10
 
 	restoreSetIndexName = "restore-set.json"
 	restoreSetBlobDir   = "blobs/"
@@ -285,6 +288,9 @@ type LibraryEntry struct {
 	BoxSetsEnabled  bool  `json:"box_sets_enabled"`
 	BoxSetMinMovies int   `json:"box_set_min_movies"`
 	BoxSetsInSearch *bool `json:"box_sets_in_search"`
+	// FoldersEnabled lets viewers browse the library by folder. A restore set
+	// written before version 10 has none: off.
+	FoldersEnabled bool `json:"folders_enabled,omitempty"`
 	// EpisodeOrderProvider is the order the library's shows are numbered in
 	// ("tvdb", "tmdb", or "" for the Episodes chain). A restore set written
 	// before version 8 has none: the chain order.

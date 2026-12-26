@@ -407,6 +407,17 @@ func TestReadRestoreSetReadsEveryFormatVersion(t *testing.T) {
 		}
 		resyncDigests(index, *entries)
 	}
+	browseFolders := func(index *RestoreSetIndex, entries *[]testEntry) {
+		for i := range *entries {
+			if (*entries)[i].name == librariesDocumentName {
+				var doc LibrariesDocument
+				_ = json.Unmarshal((*entries)[i].data, &doc)
+				doc.Libraries[0].FoldersEnabled = true
+				(*entries)[i].data = mustJSON(doc)
+			}
+		}
+		resyncDigests(index, *entries)
+	}
 	read := func(index RestoreSetIndex, entries []testEntry) error {
 		_, err := ReadRestoreSet(context.Background(), bytes.NewReader(buildTar(t, index, entries)), ReadOptions{})
 		return err
@@ -427,6 +438,8 @@ func TestReadRestoreSetReadsEveryFormatVersion(t *testing.T) {
 			dropTemplates(i, e)
 		}, true},
 		{"version 2 with home sections", 2, func(i *RestoreSetIndex, e *[]testEntry) { dropTemplates(i, e) }, false},
+		{"version 9 with folder browsing", 9, browseFolders, false},
+		{"version 10 with folder browsing", 10, browseFolders, true},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			index, entries := testRestoreSet()

@@ -731,7 +731,7 @@ func libraryInput(e LibraryEntry) catalog.CreateFolderInput {
 		TrickplayEnabled: e.TrickplayEnabled, TrickplayGenerate: e.TrickplayGenerate, TrailerKinds: e.TrailerKinds, Disabled: !e.Enabled,
 		AutoTranslateMetadata: e.AutoTranslateMetadata,
 		BoxSetsEnabled:        e.BoxSetsEnabled, BoxSetMinMovies: e.BoxSetMinMovies, BoxSetsInSearch: e.BoxSetsInSearch,
-		EpisodeOrderProvider: e.EpisodeOrderProvider,
+		EpisodeOrderProvider: e.EpisodeOrderProvider, FoldersEnabled: e.FoldersEnabled,
 	}
 }
 

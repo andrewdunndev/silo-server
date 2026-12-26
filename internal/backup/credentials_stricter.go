@@ -123,6 +123,10 @@ var stricterFlags = func() []stricterFlag {
 		// on: one an admin turned off since stays off.
 		{table: tableLibraries, column: columnDialogueProcessing, stricter: false, key: noKey, scope: everyRow,
 			describe: `format('library %s kept without dialogue processing', t.name)`},
+		// Folder browsing shows viewers folder and file names: a library an
+		// admin turned it off for since keeps them private.
+		{table: tableLibraries, column: "folders_enabled", stricter: false, key: noKey, scope: everyRow,
+			describe: `format('library %s kept without folder browsing', t.name)`},
 		// Autoscan accepts webhooks with a carried token: off, globally or
 		// for one source, stays off.
 		{table: "autoscan_settings", column: columnEnabled, stricter: false, key: noKey, scope: everyRow,

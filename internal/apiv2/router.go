@@ -573,6 +573,8 @@ type Dependencies struct {
 	LiteraryWorks LiteraryWorkService
 	// BoxSets answers box set search and detail (*handlers.CatalogHandler).
 	BoxSets BoxSetService
+	// CatalogFolders answers listCatalogFolder (*handlers.CatalogHandler).
+	CatalogFolders CatalogFolderService
 	// ItemCollections answers a title page's "Also in" row
 	// (*handlers.ItemCollections).
 	ItemCollections ItemCollectionService

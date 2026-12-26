@@ -177,7 +177,12 @@ and makes previews with FFmpeg for files without one; off, it only imports
 sidecars and keeps the FFmpeg previews it already made (see
 [trickplay](architecture/trickplay.md#sidecars)). `trickplay_supported` reports
 whether public asset storage is configured, so administrators can enable seek
-previews when creating the first library.
+previews when creating the first library. `folders: true` covers the
+`folders_enabled` setting of movie, series and mixed libraries (off by default),
+which lets viewers [browse the library by
+folder](catalog-api.md#library-folders). It shows folder names, and some file
+names, to everyone who can see the videos in them. Changing a library to another
+type turns it off.
 
 Scans the monitor queues carry the trigger `realtime_monitor`.
 

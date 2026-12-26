@@ -1829,6 +1829,7 @@ func fixtureCases() []fixtureCase {
 		status:  http.StatusForbidden, assertHeaders: []string{"Content-Type"}, schema: "#/components/schemas/Problem"})
 	cases = append(cases, remotePlaybackFixtureCases()...)
 	cases = append(cases, adminDeviceAccountFixtureCases()...)
+	cases = append(cases, catalogFolderFixtureCases()...)
 	return cases
 }
 
@@ -2360,6 +2361,7 @@ func fixtureDeps() Dependencies {
 	deps.AdminAPIKeys = fixtureAdminAPIKeys()
 	deps.ThemeSongs = &fakeThemeSongs{}
 	deps.UserLibraries = new(fakeUserLibraries)
+	deps.CatalogFolders = fakeCatalogFolders{}
 	deps.AdminPlaybackSessions = new(fakeAdminPlaybackSessions)
 	deps.AdminSessionEgress = fixtureSessionEgress()
 	deps.AdminDownloadPreparations = new(fakeAdminDownloadPreparations)

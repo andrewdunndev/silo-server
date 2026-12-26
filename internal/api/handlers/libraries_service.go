@@ -122,6 +122,7 @@ func (h *LibraryHandler) CreateLibrary(ctx context.Context, req LibraryCreateReq
 		BoxSetsEnabled:            req.BoxSetsEnabled,
 		BoxSetMinMovies:           req.BoxSetMinMovies,
 		BoxSetsInSearch:           req.BoxSetsInSearch,
+		FoldersEnabled:            req.FoldersEnabled,
 		DialogueProcessingEnabled: req.DialogueProcessingEnabled,
 	}, func(tx pgx.Tx, id int) error {
 		if len(entries) == 0 {
@@ -327,6 +328,13 @@ func (h *LibraryHandler) UpdateLibrary(ctx context.Context, id, userID int, req 
 	if err := validateBoxSetUpdate(libraryType, oldFolder.BoxSetsEnabled, &req); err != nil {
 		return LibraryView{}, err
 	}
+	// A change to a type without folder browsing turns it off, as for box sets.
+	if !catalog.LibraryTypeSupportsFolders(libraryType) {
+		if req.FoldersEnabled != nil && *req.FoldersEnabled {
+			return LibraryView{}, errFoldersUnsupported
+		}
+		req.FoldersEnabled = new(false)
+	}
 
 	enabledChanged, err := h.folderRepo.Update(ctx, id, catalog.UpdateFolderInput{
 		Paths:                     req.Paths,
@@ -344,6 +352,7 @@ func (h *LibraryHandler) UpdateLibrary(ctx context.Context, id, userID int, req 
 		BoxSetsEnabled:            req.BoxSetsEnabled,
 		BoxSetMinMovies:           req.BoxSetMinMovies,
 		BoxSetsInSearch:           req.BoxSetsInSearch,
+		FoldersEnabled:            req.FoldersEnabled,
 		EpisodeOrderProvider:      req.EpisodeOrderProvider,
 		DialogueProcessingEnabled: req.DialogueProcessingEnabled,
 	})
@@ -1325,6 +1334,9 @@ func (h *LibraryHandler) normalizeNewLibrary(req *LibraryCreateRequest) error {
 	if req.TrickplayEnabled && h.ArtworkStore == nil {
 		return fieldError("trickplay_enabled", "Seek previews require configured artwork storage")
 	}
+	if req.FoldersEnabled && !catalog.LibraryTypeSupportsFolders(req.Type) {
+		return errFoldersUnsupported
+	}
 	return validateBoxSetSettings(req.Type, &req.BoxSetsEnabled, &req.BoxSetMinMovies)
 }
 
@@ -1337,6 +1349,7 @@ func (h *LibraryHandler) CheckRestoredLibrary(in catalog.CreateFolderInput) erro
 		ChapterThumbnailsEnabled: in.ChapterThumbnailsEnabled, IntroDetectionEnabled: in.IntroDetectionEnabled,
 		TrailerKinds: in.TrailerKinds, RealtimeMonitoring: in.RealtimeMonitoring, TrickplayEnabled: in.TrickplayEnabled,
 		TrickplayGenerate: in.TrickplayGenerate, BoxSetsEnabled: in.BoxSetsEnabled, BoxSetMinMovies: in.BoxSetMinMovies, BoxSetsInSearch: in.BoxSetsInSearch,
+		FoldersEnabled: in.FoldersEnabled,
 	}))
 }
 
@@ -1817,6 +1830,8 @@ func normalizeLibraryPaths(paths []string) ([]string, error) {
 	}
 	return normalized, nil
 }
+
+var errFoldersUnsupported = fieldError("folders_enabled", "Folder browsing is available for movie, series and mixed libraries only")
 
 // validateBoxSetSettings checks the box set settings of a new library. Box
 // sets group movies, so a library that holds none cannot turn them on.

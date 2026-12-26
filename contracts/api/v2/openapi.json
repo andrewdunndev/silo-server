@@ -26853,6 +26853,13 @@
             ],
             "type": "boolean"
           },
+          "folders_enabled": {
+            "description": "listCatalogFolder browses this library by folder. Always false for an app that may not call it",
+            "examples": [
+              false
+            ],
+            "type": "boolean"
+          },
           "hidden_by_profile": {
             "description": "The profile hid this library from its own browsing (ui.disabled_library_ids); it still has access to it. Only true with include_hidden=true",
             "examples": [
@@ -37666,6 +37673,172 @@
           "authors",
           "narrators",
           "series"
+        ],
+        "type": "object"
+      },
+      "CatalogFolderCard": {
+        "additionalProperties": false,
+        "properties": {
+          "file_count": {
+            "description": "Video files at any depth below the folder that the viewer can see",
+            "examples": [
+              12
+            ],
+            "format": "int64",
+            "type": "integer"
+          },
+          "id": {
+            "description": "Pass it as folder_id. It follows the folder's name and place, so renaming or moving the folder changes it",
+            "examples": [
+              "f_RXhhbXBsZSBBcnRpc3Q"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "description": "The folder's name on disk",
+            "examples": [
+              "Example Artist"
+            ],
+            "type": "string"
+          },
+          "picture_thumbhash": {
+            "type": "string"
+          },
+          "picture_url": {
+            "description": "Presigned, short-lived. The poster of the first title below; absent when it has none",
+            "format": "uri-reference",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file_count",
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
+      "CatalogFolderEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "extra": {
+            "$ref": "#/components/schemas/ItemExtraInfo",
+            "description": "With kind extra"
+          },
+          "file": {
+            "$ref": "#/components/schemas/CatalogFolderFile",
+            "description": "With kind file: a video its title's page cannot tell apart from the title's other videos. Start it with this file_id, allow_alternate_versions false, start_position 0 and progress_persistence client: a saved position would be the whole title's"
+          },
+          "file_count": {
+            "description": "With kind title: the title's files directly in this folder, when there are several",
+            "format": "int64",
+            "type": "integer"
+          },
+          "folder": {
+            "$ref": "#/components/schemas/CatalogFolderCard"
+          },
+          "item": {
+            "$ref": "#/components/schemas/CatalogItem",
+            "description": "With kind title: a movie, episode or other title with a page of its own"
+          },
+          "kind": {
+            "description": "folder, title, file or extra. Skip an entry of a kind you do not know",
+            "examples": [
+              "title"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "description": "The file name without extension, to show in place of the title: on every file entry, and on a title without a match or with the title and year of another in this folder",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
+      "CatalogFolderFile": {
+        "additionalProperties": false,
+        "properties": {
+          "content_id": {
+            "description": "The title the file is stored under",
+            "type": "string"
+          },
+          "duration_seconds": {
+            "examples": [
+              540
+            ],
+            "format": "int64",
+            "type": "integer"
+          },
+          "file_id": {
+            "description": "Opaque identifier",
+            "examples": [
+              "120"
+            ],
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "file_id",
+          "content_id"
+        ],
+        "type": "object"
+      },
+      "CatalogFolderListing": {
+        "additionalProperties": false,
+        "properties": {
+          "folder": {
+            "$ref": "#/components/schemas/CatalogFolderRef",
+            "description": "The open folder; absent at the top level"
+          },
+          "items": {
+            "description": "The page's items; empty, never null",
+            "items": {
+              "$ref": "#/components/schemas/CatalogFolderEntry"
+            },
+            "type": "array"
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageInfo",
+            "description": "Cursor state; absent for bounded unpaginated collections"
+          },
+          "parents": {
+            "description": "The folders above it, from the top down; empty, never null",
+            "items": {
+              "$ref": "#/components/schemas/CatalogFolderRef"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "parents",
+          "items"
+        ],
+        "type": "object"
+      },
+      "CatalogFolderRef": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "Pass it as folder_id. It follows the folder's name and place, so renaming or moving the folder changes it",
+            "examples": [
+              "f_RXhhbXBsZSBBcnRpc3Q"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "description": "The folder's name on disk",
+            "examples": [
+              "Example Artist"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
         ],
         "type": "object"
       },
@@ -50809,6 +50982,13 @@
             "pattern": "^(?:tvdb|tmdb)?$",
             "type": "string"
           },
+          "folders_enabled": {
+            "description": "Viewers can browse the library by folder (listCatalogFolder), which shows them folder names, and the file names of videos that have no match, share a title or have no page of their own",
+            "examples": [
+              false
+            ],
+            "type": "boolean"
+          },
           "id": {
             "description": "Opaque identifier",
             "examples": [
@@ -50982,6 +51162,13 @@
           },
           "episode_ordering": {
             "description": "This build supports the library episode_order_provider setting and the series episode order and custom season operations (getAdminEpisodeOrder, getAdminCustomSeasons)",
+            "examples": [
+              true
+            ],
+            "type": "boolean"
+          },
+          "folders": {
+            "description": "This build supports the per-library folders_enabled setting, which lets viewers browse a library by folder",
             "examples": [
               true
             ],
@@ -51273,6 +51460,13 @@
           },
           "dialogue_processing_enabled": {
             "description": "Watch Companion for this library: its subtitle dialogue may be sent to the server's AI provider to write recaps; omitted means false",
+            "examples": [
+              false
+            ],
+            "type": "boolean"
+          },
+          "folders_enabled": {
+            "description": "Let viewers browse the library by folder; movie, series and mixed libraries only",
             "examples": [
               false
             ],
@@ -52125,6 +52319,13 @@
             ],
             "pattern": "^(?:tvdb|tmdb)?$",
             "type": "string"
+          },
+          "folders_enabled": {
+            "description": "Let viewers browse the library by folder; movie, series and mixed libraries only",
+            "examples": [
+              true
+            ],
+            "type": "boolean"
           },
           "intro_detection_enabled": {
             "examples": [
@@ -71571,6 +71772,13 @@
             ],
             "type": "boolean"
           },
+          "folders_enabled": {
+            "description": "listCatalogFolder browses this library by folder. Always false for an app that may not call it",
+            "examples": [
+              false
+            ],
+            "type": "boolean"
+          },
           "id": {
             "description": "Opaque identifier",
             "examples": [
@@ -71626,6 +71834,13 @@
               "unsupported"
             ],
             "type": "string"
+          },
+          "supports_folders": {
+            "description": "Whether listCatalogFolder answers; folders_enabled of listUserLibraries reports the libraries it browses",
+            "examples": [
+              true
+            ],
+            "type": "boolean"
           },
           "supports_include_hidden": {
             "description": "Whether listUserLibraries accepts include_hidden",
@@ -205730,6 +205945,307 @@
         "x-silo-service-backed": true
       }
     },
+    "/api/v2/catalog/folders": {
+      "get": {
+        "operationId": "listCatalogFolder",
+        "parameters": [
+          {
+            "description": "The household profile acting for this request; it must belong to the authenticated account.",
+            "in": "header",
+            "name": "X-Profile-Id",
+            "required": true,
+            "schema": {
+              "examples": [
+                "1"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Verification proof for a PIN-locked profile, issued by POST /api/v2/profiles/{id}/verify-pin; required only when the declared profile is locked",
+            "in": "header",
+            "name": "X-Profile-Token",
+            "schema": {
+              "examples": [
+                "pvt_5f3a9c1e7b2d4e8fa0c6"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "The library to browse",
+            "explode": false,
+            "in": "query",
+            "name": "library_id",
+            "required": true,
+            "schema": {
+              "description": "The library to browse",
+              "examples": [
+                "1"
+              ],
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "The folder to open, as an earlier answer named it; absent opens the top level",
+            "explode": false,
+            "in": "query",
+            "name": "folder_id",
+            "schema": {
+              "description": "The folder to open, as an earlier answer named it; absent opens the top level",
+              "examples": [
+                "f_RXhhbXBsZSBBcnRpc3Q"
+              ],
+              "maxLength": 5464,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Page size; default 50, maximum 100",
+            "explode": false,
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 50,
+              "description": "Page size; default 50, maximum 100",
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Opaque continuation from page.next_cursor",
+            "explode": false,
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "description": "Opaque continuation from page.next_cursor",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Artwork size for every image in the response; absent picks each surface's default",
+            "explode": false,
+            "in": "query",
+            "name": "image_size",
+            "schema": {
+              "description": "Artwork size for every image in the response; absent picks each surface's default",
+              "enum": [
+                "small",
+                "medium",
+                "large",
+                "original"
+              ],
+              "examples": [
+                "medium"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Width in device pixels the client draws poster_url at. Overrides image_size for posters: the narrowest cached size at least this wide, else the original",
+            "explode": false,
+            "in": "query",
+            "name": "poster_width",
+            "schema": {
+              "description": "Width in device pixels the client draws poster_url at. Overrides image_size for posters: the narrowest cached size at least this wide, else the original",
+              "examples": [
+                352
+              ],
+              "format": "int64",
+              "maximum": 7680,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Width in device pixels the client draws backdrop_url and backdrop_urls at. Overrides image_size for backdrops",
+            "explode": false,
+            "in": "query",
+            "name": "backdrop_width",
+            "schema": {
+              "description": "Width in device pixels the client draws backdrop_url and backdrop_urls at. Overrides image_size for backdrops",
+              "examples": [
+                2688
+              ],
+              "format": "int64",
+              "maximum": 7680,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Width in device pixels the client draws logo_url at. Overrides image_size for logos",
+            "explode": false,
+            "in": "query",
+            "name": "logo_width",
+            "schema": {
+              "description": "Width in device pixels the client draws logo_url at. Overrides image_size for logos",
+              "examples": [
+                1760
+              ],
+              "format": "int64",
+              "maximum": 7680,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Width in device pixels the client draws an episode's or a local extra's still_url at. Overrides image_size for those stills",
+            "explode": false,
+            "in": "query",
+            "name": "still_width",
+            "schema": {
+              "description": "Width in device pixels the client draws an episode's or a local extra's still_url at. Overrides image_size for those stills",
+              "examples": [
+                720
+              ],
+              "format": "int64",
+              "maximum": 7680,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Width in device pixels the client draws a cast or crew photo_url at. Overrides image_size for headshots",
+            "explode": false,
+            "in": "query",
+            "name": "photo_width",
+            "schema": {
+              "description": "Width in device pixels the client draws a cast or crew photo_url at. Overrides image_size for headshots",
+              "examples": [
+                400
+              ],
+              "format": "int64",
+              "maximum": 7680,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogFolderListing"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "406": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Acceptable"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Browse a library by the folders its videos lie in, one level at a time; all the library's roots appear as one. The same 404 answers a library the viewer cannot see, one with folders_enabled off, a missing folder, and one that holds nothing the viewer can see.",
+        "tags": [
+          "catalog"
+        ],
+        "x-silo-class": "profile_scoped",
+        "x-silo-origin-decisions": {
+          "granted_app": {
+            "verdict": "refused",
+            "reason": "refused by decision: folder and file names are shown to the people the administrator chose to show them to, not to other apps"
+          }
+        },
+        "x-silo-service-backed": true
+      }
+    },
     "/api/v2/catalog/items/batch": {
       "post": {
         "operationId": "getCatalogItemsBatch",
@@ -302500,12 +303016,12 @@
             }
           },
           {
-            "description": "A movie, episode, audiobook or ebook; a series is not directly playable",
+            "description": "A movie, episode, audiobook or ebook; a series is not directly playable, except a file of its own without an episode named by file_id",
             "in": "path",
             "name": "id",
             "required": true,
             "schema": {
-              "description": "A movie, episode, audiobook or ebook; a series is not directly playable",
+              "description": "A movie, episode, audiobook or ebook; a series is not directly playable, except a file of its own without an episode named by file_id",
               "examples": [
                 "movie:heat-1995"
               ],
@@ -302514,12 +303030,12 @@
             }
           },
           {
-            "description": "Prefer this file when the item has several versions",
+            "description": "Prefer this file when the item has several versions. With a series, the file to play, one that belongs to no episode; start it with progress_persistence client, or it saves a resume point for the whole series",
             "explode": false,
             "in": "query",
             "name": "file_id",
             "schema": {
-              "description": "Prefer this file when the item has several versions",
+              "description": "Prefer this file when the item has several versions. With a series, the file to play, one that belongs to no episode; start it with progress_persistence client, or it saves a resume point for the whole series",
               "examples": [
                 "42"
               ],

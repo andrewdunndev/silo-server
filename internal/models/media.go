@@ -41,6 +41,9 @@ type MediaFolder struct {
 	BoxSetsEnabled  bool
 	BoxSetMinMovies int
 	BoxSetsInSearch bool
+	// FoldersEnabled lets viewers browse the library by the folders its files
+	// lie in. It shows folder names and some file names, so it is off by default.
+	FoldersEnabled bool
 	// RealtimeMonitoring is the library's real-time monitoring switch. It
 	// takes effect only while the server-wide scanner.realtime_monitoring
 	// setting is on and the library is enabled.

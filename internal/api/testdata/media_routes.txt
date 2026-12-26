@@ -763,6 +763,7 @@ GET /api/v2/catalog/box-sets/{id}	non-media
 GET /api/v2/catalog/custom-tags	non-media
 GET /api/v2/catalog/filters	non-media
 GET /api/v2/catalog/filters/search	non-media
+GET /api/v2/catalog/folders	non-media
 POST /api/v2/catalog/items/batch	non-media
 GET /api/v2/catalog/items/{id}	non-media
 GET /api/v2/catalog/items/{id}/box-set	non-media
@@ -2057,6 +2058,7 @@ GET /api/v2/catalog/box-sets/{id}	non-media
 GET /api/v2/catalog/custom-tags	non-media
 GET /api/v2/catalog/filters	non-media
 GET /api/v2/catalog/filters/search	non-media
+GET /api/v2/catalog/folders	non-media
 POST /api/v2/catalog/items/batch	non-media
 GET /api/v2/catalog/items/{id}	non-media
 GET /api/v2/catalog/items/{id}/box-set	non-media

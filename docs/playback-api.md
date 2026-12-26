@@ -378,6 +378,12 @@ catalog reads. The response includes every file the viewer may access,
 even if the selected library has none of that episode's files;
 `catalog.scope_versions_to_library` does not narrow watch responses.
 
+A series is not directly playable and answers `422`, with one exception: with a
+`file_id` that names a file of the series that belongs to no episode, the answer
+has `type: "series"` and that file as its only version. No page of the series
+lists such a file; [library folders](catalog-api.md#library-folders) do, and say
+how to start it.
+
 ## Watch artwork
 
 `GET /api/v2/watch/{id}` includes optional `poster_url`, `poster_thumbhash`,

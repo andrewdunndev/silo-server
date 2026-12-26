@@ -6,7 +6,8 @@
       "type": "movies",
       "sort_order": 2,
       "poster_url": "https://images.example/poster",
-      "box_sets_enabled": false
+      "box_sets_enabled": false,
+      "folders_enabled": true
     }
   ]
 }

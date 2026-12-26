@@ -252,6 +252,8 @@ type createLibraryRequest struct {
 	BoxSetsEnabled  bool  `json:"-"`
 	BoxSetMinMovies int   `json:"-"`
 	BoxSetsInSearch *bool `json:"-"`
+	// FoldersEnabled is set only by the v2 createLibrary operation.
+	FoldersEnabled bool `json:"-"`
 	// DialogueProcessingEnabled is set only by the v2 createLibrary operation.
 	DialogueProcessingEnabled bool `json:"-"`
 }
@@ -280,6 +282,8 @@ type updateLibraryRequest struct {
 	BoxSetsEnabled  *bool `json:"-"`
 	BoxSetMinMovies *int  `json:"-"`
 	BoxSetsInSearch *bool `json:"-"`
+	// FoldersEnabled is set only by the v2 updateLibrary operation.
+	FoldersEnabled *bool `json:"-"`
 	// EpisodeOrderProvider is set only by the v2 updateLibrary operation.
 	EpisodeOrderProvider *string `json:"-"`
 	// DialogueProcessingEnabled is set only by the v2 updateLibrary operation.
@@ -341,6 +345,8 @@ type libraryResponse struct {
 	BoxSetsEnabled  bool `json:"-"`
 	BoxSetMinMovies int  `json:"-"`
 	BoxSetsInSearch bool `json:"-"`
+	// FoldersEnabled is read by the v2 library view only.
+	FoldersEnabled bool `json:"-"`
 	// EpisodeOrderProvider is read by the v2 library view only.
 	EpisodeOrderProvider string `json:"-"`
 	// DialogueProcessingEnabled is read by the v2 library view only.
@@ -485,6 +491,7 @@ func toLibraryResponse(f *models.MediaFolder) libraryResponse {
 		BoxSetsEnabled:             f.BoxSetsEnabled,
 		BoxSetMinMovies:            f.BoxSetMinMovies,
 		BoxSetsInSearch:            f.BoxSetsInSearch,
+		FoldersEnabled:             f.FoldersEnabled,
 		EpisodeOrderProvider:       f.EpisodeOrderProvider,
 		DialogueProcessingEnabled:  f.DialogueProcessingEnabled,
 	}

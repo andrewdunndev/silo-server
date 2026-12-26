@@ -19,8 +19,8 @@ import (
 // WatchDetailInput is the getWatchState request.
 type WatchDetailInput struct {
 	DeviceID  string `header:"X-Silo-Device-Id" maxLength:"128" doc:"The stable device identifier used to resolve playback preferences" example:"tv-1"`
-	ID        ID     `path:"id" doc:"A movie, episode, audiobook or ebook; a series is not directly playable" example:"movie:heat-1995"`
-	FileID    ID     `query:"file_id" doc:"Prefer this file when the item has several versions" example:"42"`
+	ID        ID     `path:"id" doc:"A movie, episode, audiobook or ebook; a series is not directly playable, except a file of its own without an episode named by file_id" example:"movie:heat-1995"`
+	FileID    ID     `query:"file_id" doc:"Prefer this file when the item has several versions. With a series, the file to play, one that belongs to no episode; start it with progress_persistence client, or it saves a resume point for the whole series" example:"42"`
 	LibraryID ID     `query:"library_id" doc:"Present the item as a member of this library" example:"1"`
 	ArtworkQuery
 }
@@ -311,7 +311,8 @@ func registerWatch(reg *Registry) {
 }
 
 // getWatchState accepts an episode under its series' library. A series (not
-// directly playable) is a validation failure naming the path parameter.
+// directly playable, but for a file_id of its own without an episode) is a
+// validation failure naming the path parameter.
 func (reg *Registry) getWatchState(ctx context.Context, in *WatchDetailInput) (*WatchDetailOutput, error) {
 	if reg.deps.Watch == nil {
 		return nil, unavailable("watch")

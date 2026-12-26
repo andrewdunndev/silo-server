@@ -18,6 +18,7 @@
   "box_sets_enabled": false,
   "box_set_min_movies": 0,
   "box_sets_in_search": false,
+  "folders_enabled": false,
   "trailer_kinds": [
     "trailer"
   ],

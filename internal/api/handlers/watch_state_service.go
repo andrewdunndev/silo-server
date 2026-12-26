@@ -26,9 +26,11 @@ type WatchedStateView = watchedStateResponse
 // WatchDetail resolves the playable detail v1 GET /watch/{id} answers, with
 // the profile's progress on a leaf item folded in (none when profileID is
 // empty: the route does not require a profile). A series is not directly
-// playable (400 invalid_watch_target); an unknown or inaccessible target is
-// 404. The v1 handler and the v2 operation share it.
+// playable (400 invalid_watch_target) unless the filter selects a file of its
+// own without an episode; an unknown or inaccessible target is 404. The v1
+// handler and the v2 operation share it.
 func (h *ItemsHandler) WatchDetail(ctx context.Context, userID int, profileID, contentID string, filter catalog.AccessFilter) (*catalog.WatchDetail, error) {
+	filter.WatchSeriesFile = true
 	detail, err := h.watchDetailRead(ctx, contentID, filter)
 	if err != nil {
 		return nil, err

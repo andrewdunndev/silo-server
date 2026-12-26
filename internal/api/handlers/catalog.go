@@ -16,6 +16,7 @@ type CatalogHandler struct {
 	itemsH      *ItemsHandler
 	workSummary catalog.WorkSummaryProvider
 	boxSets     *catalog.BoxSetRepository
+	folders     *catalog.FolderRepository
 }
 
 func NewCatalogHandler(resolver *catalog.CatalogResolver, itemsH *ItemsHandler) *CatalogHandler {
